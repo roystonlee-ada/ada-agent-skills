@@ -4,6 +4,10 @@ Each version has a section below. A push to `main` that changes the version
 creates a GitHub Release with that section as its notes. To get an email for
 each release, open the repo on GitHub, choose Watch, then Custom, then Releases.
 
+## 2026.12.14.2
+
+- `design-conversation` can draw an image card on an agent turn: a booking, quote, receipt, status or seat map. The design board renders data cards, embeds picture cards, and checks that every card has alt text, a short text line and fits the field limits. Designs also pick up the experience-design prompts: show verified inventory before asking, and show each finished transaction as a card or a text equivalent.
+
 ## 2026.12.14.1
 
 - `author-playbook` and `revise-playbook` treat the playbook name and description as routing metadata, put retry wording in every ASK that allows a retry, and review the authored text before runtime tests. New reference `ask-instructions.md` covers decision ASKs, where an off-list reply is routed instead of re-asked.

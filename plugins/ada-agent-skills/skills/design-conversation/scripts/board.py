@@ -13,6 +13,7 @@ stderr ends in `done` or an `error:` line.
 """
 from __future__ import annotations
 
+import base64
 import html
 import json
 import pathlib
@@ -74,6 +75,12 @@ def problems(design: dict) -> list[str]:
             if writes_first and turns and turns[0].get("who") != "customer":
                 out.append(f"scenario {sid}: on email and social channels the customer writes first; start with the customer")
             for t in turns:
+                if t.get("card"):
+                    if t.get("who") != "bot":
+                        out.append(f"scenario {sid}: only agent turns show a card")
+                    if not t.get("text"):
+                        out.append(f"scenario {sid}: a card turn keeps a short text line, so the facts survive when the picture fails")
+                    out.extend(card_problems(t["card"], f"scenario {sid}"))
                 if t.get("who") != "bot":
                     continue
                 if t.get("text", "").count("?") > 1:
@@ -114,6 +121,83 @@ def channel_card(channels: list[str]) -> str:
     return "<h2>What these channels show</h2><div class='card'>" + "".join(rows) + "</div>"
 
 
+CARD_WIDTH, CARD_HEIGHT = 480, 360
+CARD_LIMITS = {"title": 26, "subtitle": 52, "status": 12, "label": 18, "value": 18, "cells": 6}
+CARD_STATUS_COLOURS = (
+    ("CANCEL", "#E5484D"), ("FAIL", "#E5484D"),
+    ("HOLD", "#F5A524"), ("QUOTE", "#F5A524"), ("PENDING", "#F5A524"), ("OPEN", "#F5A524"), ("DELAY", "#F5A524"),
+    ("TICKET", "#34B262"), ("PAID", "#34B262"), ("SAVED", "#34B262"), ("VOID", "#34B262"), ("REFUND", "#34B262"),
+    ("ON TIME", "#34B262"), ("ISSUED", "#34B262"), ("CORRECTED", "#34B262"), ("OK", "#34B262"),
+)
+
+
+def card_problems(card: dict, where: str) -> list[str]:
+    out = []
+    if not card.get("alt"):
+        out.append(f"{where}: a card needs `alt`, the words a screen reader and the text fallback use")
+    if card.get("src"):
+        return out
+    cells = card.get("cells") or []
+    if len(cells) > CARD_LIMITS["cells"]:
+        out.append(f"{where}: {len(cells)} card cells; the card shows 6")
+    for field in ("title", "subtitle", "status"):
+        if len(str(card.get(field) or "")) > CARD_LIMITS[field]:
+            out.append(f"{where}: card {field} over {CARD_LIMITS[field]} characters")
+    for label, value in cells:
+        if len(str(label)) > CARD_LIMITS["label"] or len(str(value)) > CARD_LIMITS["value"]:
+            out.append(f"{where}: card cell '{label}' over {CARD_LIMITS['label']} characters")
+    return out
+
+
+def card_status_colour(status: str) -> str:
+    upper = status.upper()
+    return next((colour for key, colour in CARD_STATUS_COLOURS if key in upper), "#8A9099")
+
+
+def card_svg(card: dict) -> str:
+    ink, muted = "#2F3238", "#7A7F87"
+    width = CARD_WIDTH
+    cells = (card.get("cells") or [])[:CARD_LIMITS["cells"]]
+    height = min(CARD_HEIGHT, 112 + max((len(cells) + 1) // 2, 1) * 76)
+    status = str(card.get("status") or "").upper()
+    parts = [f'<rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="12" fill="#FFFFFF" stroke="#E6E8EC"/>',
+             f'<text x="24" y="46" font-size="24" font-weight="700" fill="{ink}">{e(str(card.get("title") or "–"))}</text>',
+             f'<text x="24" y="72" font-size="14" fill="{muted}">{e(str(card.get("subtitle") or ""))}</text>']
+    if status:
+        pill = 24 + int(len(status) * 9.2)
+        parts.append(f'<rect x="{width - 20 - pill}" y="24" width="{pill}" height="28" rx="14" fill="{card_status_colour(status)}"/>')
+        parts.append(f'<text x="{width - 20 - pill / 2}" y="43" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">{e(status)}</text>')
+    parts.append(f'<line x1="24" y1="96" x2="{width - 24}" y2="96" stroke="#EEF0F2" stroke-width="1.5"/>')
+    for i, (label, value) in enumerate(cells):
+        x = 24 if i % 2 == 0 else width // 2 + 8
+        y = 136 + (i // 2) * 76
+        parts.append(f'<text x="{x}" y="{y}" font-size="13" font-weight="700" fill="{muted}">{e(str(label).upper())}</text>')
+        parts.append(f'<text x="{x}" y="{y + 28}" font-size="20" font-weight="600" fill="{ink}">{e(str(value) or "–")}</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" aria-label="{e(str(card.get("alt") or ""))}" '
+            f'font-family="Montserrat, Arial, sans-serif">' + "".join(parts) + "</svg>")
+
+
+def card_html(card: dict) -> str:
+    image = card.get("data") or card.get("src")
+    if image:
+        body = f"<img src='{e(str(image))}' alt='{e(str(card.get('alt') or ''))}'>"
+    else:
+        body = card_svg(card)
+    return f"<div class='cardimg'>{body}<div class='cardcap'>Image card: {e(str(card.get('alt') or ''))}</div></div>"
+
+
+def embed_cards(design: dict, base: pathlib.Path) -> None:
+    for scenario in design.get("scenarios") or []:
+        for path in [scenario, *(scenario.get("paths") or [])]:
+            for turn in path.get("turns") or []:
+                card = turn.get("card") or {}
+                src = card.get("src")
+                if src and not str(src).startswith(("http", "data:")):
+                    file = (base / src).resolve()
+                    if file.is_file():
+                        card["data"] = "data:image/png;base64," + base64.b64encode(file.read_bytes()).decode()
+
+
 def bubble(turn: dict, listed: bool, index: str, translation_language: str, email: bool = False) -> str:
     who = turn.get("who")
     speaker = {"customer": "Customer email" if email else "Customer", "system": "System"}.get(who, "Reply email" if email else "Agent")
@@ -126,12 +210,14 @@ def bubble(turn: dict, listed: bool, index: str, translation_language: str, emai
         parts.append(f"<div class='original'>{original}</div>")
     if turn.get("image"):
         parts.append(f"<div class='img'>Photo: {e(turn['image'])}</div>")
+    if turn.get("card"):
+        parts.append(card_html(turn["card"]))
     options = turn.get("options") or []
     if who != "system" and options and turn.get("hide_keyboard") and not listed:
         parts.append("<div class='opts'>" + "".join(f"<span>{e(o)}</span>" for o in options) + "</div><div class='img'>Typing off: tap an option</div>")
-    elif options and listed:
+    elif who != "system" and options and listed:
         parts.append("<div class='list'>" + "<br>".join(e(str(o)) for o in options) + "</div>")
-    elif options:
+    elif who != "system" and options:
         parts.append("<div class='opts'>" + "".join(f"<span>{e(o)}</span>" for o in options) + "</div>")
     translation = e(turn.get("translation") or "").replace("\n", "<br>")
     translated_options = "".join(f"<li>{e(label)}</li>" for label in turn.get("options_translation") or [])
@@ -185,6 +271,8 @@ h2{font-size:18px;font-weight:500;letter-spacing:-.01em;margin:28px 0 12px}
 .alternate summary{cursor:pointer;font-weight:500}
 .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .opts span{border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:13px;background:var(--card);color:var(--ink)}
 .img{font-style:italic;font-size:13px}
+.cardimg{margin-top:8px;max-width:340px} .cardimg img,.cardimg svg{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
+.cardcap{font-size:12px;color:var(--mute);margin-top:4px}
 .list{margin-top:8px}
 .prog .bub{background:transparent;border:1px dashed var(--line);color:var(--mute);font-style:italic;font-size:13px}
 .ch{padding:8px 0;border-top:1px solid var(--line)} .ch:first-child{border-top:0} .ch b{display:block;margin-bottom:6px}
@@ -366,6 +454,7 @@ def main() -> int:
         print(f"error: could not read a design block: {err}", file=sys.stderr)
         return 1
     warnings = problems(design)
+    embed_cards(design, pathlib.Path.cwd() if source == "-" else pathlib.Path(source).resolve().parent)
     work = re.sub(r"[^a-z0-9-]+", "-", str(design.get("work", "board")).lower()).strip("-") or "board"
     boards = HOME / instance / "boards"
     boards.mkdir(parents=True, exist_ok=True)

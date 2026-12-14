@@ -19,6 +19,15 @@ written plan, a list of steps or a playbook. They read it as their customer
 would, comment, and approve. Only then does anything get built
 (author-playbook).
 
+Think like an experience designer. For each scenario, ask what the customer
+is trying to accomplish, what they need to see to make their next decision,
+and what would give them confidence that the job is done. Explore different
+ways to show the same verified information, such as a map customers can
+choose from, a side-by-side comparison, or a confirmation they can keep.
+Try the simplest option in the main scenario. Show an alternative when it
+helps the reviewer make a meaningful choice. Design for the actual channel
+and use the customer's words.
+
 ## 0. Pick the runtime
 
 Each step below names what to do, not a command. Read one file for how:
@@ -89,6 +98,8 @@ Write 3 to 6 scenarios in one ADA-DESIGN block:
   their mind, a request for a person. Pick the ones this use case meets, not
   a fixed list.
 - `image` where a photo or screenshot helps (section 4).
+- `card` on every agent turn that shows a record or a choice the customer
+  reads at a glance (section 5).
 
 Before drafting, map each distinct policy outcome and meaningful edge to a
 scenario or a named alternate path. Check policy exceptions and exact
@@ -160,6 +171,10 @@ Design rules. Each one prevents a failure you would otherwise patch later:
   code at "Enter OTP"), picks that option, so buttons never block typing.
   Which channels draw buttons, which get a plain list to type back, and when
   you may hide typing are in `references/channel-features.md`.
+- When verified inventory is available, show it before asking the customer
+  to choose. Let them type an exact choice from the map or list, such as
+  “36J”. Offer preference shortcuts when the data supports them. Ask for a
+  preference first only when it is needed to retrieve or narrow the results.
 - On a channel where the customer writes first (Email, social, or Web Chat
   with a conversation start event), start every scenario with the
   customer's message. No greeting turn. The first bot turn uses what that
@@ -204,6 +219,11 @@ fix it first, and never show one with a known failure.
   all support it (`references/channel-features.md`).
 - On Email and social channels, each scenario starts with the customer.
 - Every route to a person says why in its scenario's `expect`.
+- Every booking, order, quote, receipt, status or map read-out is a `card`,
+  with `alt` and a short text line beside it (section 5).
+- Each completed transaction shows its verified outcome in a card or a
+  channel-appropriate text equivalent. The review covers which result
+  unlocks the confirmation and what the customer sees if it is pending.
 - `work` and `title` are set, and the block is valid JSON.
 The runtime file says how to run these checks where a tool does it for you.
 Check the rendered board or the runtime’s readable transcript fallback.
@@ -259,3 +279,43 @@ and design the check in.
 
 Always give a typed path too, for the customer who cannot send a photo, and
 for channels that do not read images.
+
+## 5. Image cards
+
+An image card is a picture drawn for this customer from live data: a
+booking, a quote, a receipt, a flight status, a seat map. A code tool draws
+it and a send step shows it (`ada-image-cards` builds it). Use one wherever
+the agent shows a record, a price or a set of choices, because a card reads
+at a glance and a run of label: value lines gets skimmed. Keep plain text
+for questions, apologies and policy answers.
+
+Write it on the agent turn as `card`:
+- Data card: `title` (26 characters or less), `subtitle`, `status` (a short
+  pill such as Ticketed, On hold, Quote, Paid), up to 6 `cells` as
+  `[label, value]` pairs (18 characters or less each), and `alt`.
+- Drawn picture such as a seat map: `src` (a PNG path relative to the board
+  file, rendered by the real code tool) and `alt`.
+
+Every card turn keeps a short `text` line, and any fact the customer agrees
+to (an amount, a seat, a name) stays in that text too, so a screen reader, a
+channel without images or a failed picture loses nothing. The question goes
+in the text.
+
+Design the final card as something the customer can refer to later. For
+example, use an itinerary card for a rebooked flight, a receipt for a
+payment, or an updated map for a saved seat. Give it the verified status,
+the reference the customer needs, the changed details, and any next step.
+Keep those essentials available as readable text too. Use only fields the
+verified result and the channel can safely show.
+
+For a rebooking that requires ticket reissue, show “Ticketed” only after
+verifying the new itinerary and reissued ticket. The card can use a
+boarding-pass layout with the route, flight, local departure, and booking
+reference. Label it “Updated itinerary”. Use boarding credentials only
+when the flow actually issues them. Show a quote or pending status while
+price, payment, or ticketing is unresolved, and show the amount paid only
+when the payment result is confirmed.
+
+Pill colours: green done, amber waiting or quote, red cancelled or failed.
+Name the pill labels and which cards need a new code tool in `notes`.
+Which channels show images is in `references/channel-features.md`.
