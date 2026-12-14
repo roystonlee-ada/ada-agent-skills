@@ -31,6 +31,24 @@ against `adacli <instance> <group> <command> --help` on 28/10/2026. Replace
 
 ## Traps
 
+- Native saved-case simulations can skip the greeting on substantive openings.
+  A literal pass then does not prove mandatory role collection or first-message
+  retention through the greeting. Verify those paths with sequential
+  `adacli <instance> chat talk --var test_user=1 --changeset <id>` turns,
+  confirm the conversation's `changeset_id` and saved role in its reasoning,
+  and end the chat. Stop before submitting contacts or completing a transfer.
+  A production-channel simulation that fails before creating a conversation
+  supplies no greeting evidence. Confirmed on a live agent, 16/11/2026.
+- `when_to_ask: always` and a displayed role question do not prove role
+  collection stayed mandatory at runtime. Send a substantive message that
+  contains no role while the question is pending, then verify the role was
+  saved before ordinary support begins. A later numeric answer can arrive
+  outside the role flow. Confirmed on a live agent, 16/11/2026.
+- A greeting invocation alone does not prove a specific SEND instruction ran.
+  Record the exposed step ownership separately from the observed response.
+- Grade a routing criterion after the required safe triage turns. Ending at a
+  triage question makes downstream routing unverified, even when earlier
+  turns already demonstrate context retention. Preserve the original criterion.
 - adacli before 1.1.7 builds the case from the unscreened transcript. Check
   `adacli --version` first and upgrade (`setup-adacli`).
 - `--create`, `--name` and `--criteria` are deprecated. `--create` saves a case
