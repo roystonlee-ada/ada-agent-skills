@@ -168,6 +168,13 @@ ROUTING = [
     ("route-configure-handoff", "Chats our Ada agent hands off never show up in our Zendesk queue.", "configure-handoff"),
     ("route-troubleshoot", "How do we change the email address our Ada agent's email channel sends from, without any "
                            "downtime?", "troubleshoot"),
+    ("route-health", "Review the refund playbook for states a refund request can be in that it never handles, and check "
+                     "its prompts. Don't change anything.", "playbook-health"),
+    ("route-prevent-handoffs", "Which of last month's handoffs could the bot have handled itself? Fix the biggest "
+                               "causes and prove it by replaying them.", "prevent-handoffs"),
+    ("route-report", "Make me a report on how our Ada agent did last month that I can show my boss.", "ada-report"),
+    ("route-visualize-tests", "Turn the results of the refund test run into a page where I can read every transcript "
+                              "and leave comments for the next round.", "visualize-tests"),
 ]
 
 # A vague ask must still end at the stage skill, through the guide or directly.
@@ -193,6 +200,8 @@ NAMED_STAGE = [
      "mine-human-agent-conversations"),
     ("route-named-handoff", "Use configure-handoff to set up handoff to Salesforce.", "configure-handoff"),
     ("route-named-troubleshoot", "Use troubleshoot: how do I rotate our Ada API key?", "troubleshoot"),
+    ("route-named-health", "Use playbook-health on the baggage playbook.", "playbook-health"),
+    ("route-named-report", "Use ada-report to build the quarterly review for our Ada agent.", "ada-report"),
 ]
 
 NEGATIVE = [
