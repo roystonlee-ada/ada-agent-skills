@@ -4,6 +4,11 @@ Each version has a section below. A push to `main` that changes the version
 creates a GitHub Release with that section as its notes. To get an email for
 each release, open the repo on GitHub, choose Watch, then Custom, then Releases.
 
+## 2026.12.14.5
+
+- Fix `voice-playbook-builder`: the quick chat check no longer names `--transport http`, a flag `adacli chat talk` does not have.
+- `evals/check_cli_commands.py` no longer reads a plain error message in backticks as a command.
+
 ## 2026.12.14.4
 
 - Add unit tests for the `ada-report` renderer: transcript masking, link safety, escaping, warnings and the command line.

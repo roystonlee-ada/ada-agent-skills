@@ -78,6 +78,8 @@ def check_span(tokens, cmds, glob, tops):
             tokens = tokens[1:]
     elif len(tokens) < 2 or tokens[0] not in tops or not WORD_RE.match(tokens[1]):
         return None
+    elif len(tokens) > 3 and all(WORD_RE.match(t) for t in tokens):
+        return None
     if not tokens or tokens[0] not in tops:
         return None
     path = tokens[0]
