@@ -4,6 +4,12 @@ Each version has a section below. A push to `main` that changes the version
 creates a GitHub Release with that section as its notes. To get an email for
 each release, open the repo on GitHub, choose Watch, then Custom, then Releases.
 
+## 2026.12.14.3
+
+- `test-and-fix` now proves the check before it trusts it. `scripts/check_the_check.py` preflights the harness and fixtures, calibrates the judge on known-good and known-bad transcripts, and scores every round three ways: pass, fail or invalid. A round where more than 20% of the non-passing runs are invalid is a broken check, not a broken agent.
+- Reruns go in two passes: the failing cases first, then one full gate pass. Results lead with what ran ("ran N of N"), and a case that did not run is never a pass.
+- Add runtime traps for greeting and role-collection checks, and for grading routing after the safe triage turns.
+
 ## 2026.12.14.2
 
 - `design-conversation` can draw an image card on an agent turn: a booking, quote, receipt, status or seat map. The design board renders data cards, embeds picture cards, and checks that every card has alt text, a short text line and fits the field limits. Designs also pick up the experience-design prompts: show verified inventory before asking, and show each finished transaction as a card or a text equivalent.

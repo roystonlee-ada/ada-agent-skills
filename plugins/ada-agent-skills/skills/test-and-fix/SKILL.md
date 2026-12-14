@@ -3,12 +3,11 @@ name: test-and-fix
 description: >
   Run a test, fix, retest loop on an Ada AI agent use case, anchored on what
   good looks like: the saved test cases, a customer's requirements sheet or
-  doc, or the approved design board. Runs
+  doc, or the approved design board. Proves the judge and harness first, runs
   every case, sends each failure to diagnose-conversation, stages fixes on a
   changeset, reruns the whole set, and stops at all-pass, after three rounds,
   when a case fails the same way twice, or when a fix changes the design.
-  Use it for "test and fix this", "run the
-  tests and sort out the failures", "keep fixing until it passes", "this
+  Use it for "test and fix this", "run the tests and sort out the failures", "keep fixing until it passes", "this
   playbook is built, get it working", or when someone with an existing
   playbook shares one bad conversation. Do not use it to find out why one
   conversation went wrong with no fix wanted (diagnose-conversation), to design
@@ -101,6 +100,41 @@ simulation, but some things in it still reach real systems.
   case is about that. A customer who asks can reach a handoff in a later turn,
   which the walk above did not predict.
 
+## 2b. Prove the check before you trust it
+
+A loop is only as good as its judge and its harness. Before the baseline, and
+again whenever a criterion, the judge prompt, the simulator or the environment
+changes, prove the check can tell good from bad. This applies to every
+project and customer, and to every brief that scores runs (evals, batteries,
+backtests, test cases, sims, judges).
+
+1. **Preflight the harness.** Run `scripts/check_the_check.py preflight` with
+   the run plan: every case's fixtures exist (seat files, test accounts,
+   bookings), each environment lane answers, and a restore of the test state
+   reads back. A preflight failure stops the run with its named cause and
+   spends no case runs.
+2. **Calibrate the judge.** Collect 6 to 10 finished transcripts with a known
+   answer: at least 3 known good (an approved design sample or a run the
+   person passed) and 3 known bad (a failure already confirmed as a real agent
+   gap). Reuse labels the person already gave on a labelling page before
+   asking for new ones. Score them with the same judge and criteria, then run
+   `scripts/check_the_check.py calibrate <labels.json>`. It fails below 9 of
+   10 agreement, and when any criterion never fails on a known-bad transcript.
+   Below the bar, fix the criterion wording first
+   (`../author-playbook/references/test-cases.md` section 5). An agent fix
+   aimed at a judge error makes a good agent worse.
+3. **Score three ways.** Each run is pass, fail or invalid. Invalid means the
+   run never tested the agent: a harness, fixture, environment or judge-output
+   fault, with its conversation URL (or run log) and named cause. Invalid runs
+   do not count toward the bar, but every round reports them. `check_the_check.py
+   round <round.json>` fails a round where more than 20% of the non-passing
+   runs are invalid. That round is "check broken", not "agent broken": fix the
+   check, rerun, and do not stage an agent fix from it.
+
+Record the preflight result, the calibration score and each round's invalid
+share in the round log. The person sees whether the check deserved trust
+before they see what it found.
+
 ## 3. Run the baseline on live
 
 Run every safe case on live before any change. State the number of runs and
@@ -114,7 +148,8 @@ the quota left, and run only when the person says yes.
   the complaint are off. Stop and ask the person.
 
 Judge verdicts vary on borderline conversations. A run that fails with a reason
-that contradicts its own transcript gets one rerun before you act on it.
+that contradicts its own transcript is a judge error: score it invalid with
+that reason, and recalibrate (step 2b) when the same criterion errs twice.
 
 ## 4. The loop (three rounds at most)
 
@@ -153,16 +188,21 @@ Each round:
    exercised edges and report unresolved risks, untested edges and held paths.
 3. **Show the diff and wait.** Show the platform's own before and after. The
    person approves each staged fix.
-4. **Rerun the whole anchor on the changeset**: every case that failed and
-   every case that passed before. A partial rerun hides regressions. Say the
-   run count and quota, and run only on a yes.
+4. **Rerun in two passes.** Fast pass: rerun only the cases that failed (pass
+   the runner the list of failing case names), in parallel where it allows, and
+   repeat diagnose, fix and rerun on them until they pass or the rounds run out.
+   Gate pass: once they pass, rerun the whole anchor on the changeset once,
+   every case that failed and every case that passed before, because a partial
+   rerun hides regressions. Report results from the gate pass only. Say the run
+   count and quota for both passes, and run only on a yes.
 5. **Read the results.** Sort each failure into one kind:
    - Observed regression: passed on live, fails now. Investigate first; trace
      evidence and a matched rerun establish whether the change caused it.
    - Same on live: fails on both. An anchored target remains a fix target.
      An unrelated pre-existing failure is recorded separately and does not expand scope.
    - Case wrong: the simulator, fixture, grader, or criterion undermines the
-     run. Follow the test failure review for evidence, comparison, and approval.
+     run. Score it invalid, then follow the test failure review for evidence,
+     comparison, and approval.
    - Works in part: some turns, branches or criteria now pass. Say which part is
      missing and fix that part.
    - Not reached: the run never got to the changed step. Check routing and exits.
@@ -193,11 +233,20 @@ Each round:
 ## 5. Stop
 
 Stop at the first of these and say which:
-- **All pass.** Every anchored case passes on the changeset and the refute
-  pass returns HOLDS. Go to step 6.
+- **All pass.** Every anchored case ran and passes on the changeset, and the
+  refute pass returns HOLDS. Go to step 6. Report it as "ran N of N, passed N".
+  A case that did not run (lane down, plan changed, judge error) is "not run",
+  never a pass. A round where 0 cases ran has no verdict: say so and rerun.
+- **Check broken.** A round fails `check_the_check.py round`, or the judge
+  drops below the calibration bar, twice in a row. Report the invalid causes
+  and stop agent fixes until the check passes again. Rounds spent on a broken
+  check do not count toward the three.
 - **Three rounds used.** Report what still fails, the cause for each, and what
   you would try next. Do not start a fourth round. Three rounds without a pass
   means the diagnosis or the design is wrong, and more patches will not help.
+  If the premise test ruled out a vague goal and a broken check, record the
+  case, the scores per round and its rerun command wherever your team keeps
+  known limits, so a later run can retry it.
 - **Same failure twice.** This stops that case, not the loop. The two fixes
   shared a premise and the evidence says it is wrong. Before any further fix
   on the case:
