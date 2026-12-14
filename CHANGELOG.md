@@ -4,6 +4,12 @@ Each version has a section below. A push to `main` that changes the version
 creates a GitHub Release with that section as its notes. To get an email for
 each release, open the repo on GitHub, choose Watch, then Custom, then Releases.
 
+## 2026.12.14.1
+
+- `author-playbook` and `revise-playbook` treat the playbook name and description as routing metadata, put retry wording in every ASK that allows a retry, and review the authored text before runtime tests. New reference `ask-instructions.md` covers decision ASKs, where an off-list reply is routed instead of re-asked.
+- Note the platform limit on changing a Classic V1 playbook description through a changeset.
+- Add grace cases for every ask to the test case guide, and report what ran before what passed.
+
 ## 2026.11.19.1
 
 - Review simulator behavior, routing, fixtures, and judge evidence before fixing failed tests. Compare proposed repairs against the same baseline and candidate, require test-owner approval for protected edits, and keep release gates in force.

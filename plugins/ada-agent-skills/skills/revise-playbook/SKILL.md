@@ -98,12 +98,23 @@ After Approve, follow author-playbook from step 2, with these differences:
 - Compare the proposed graph with today's graph. Refresh it from the staged
   readback, link changed recovery paths to cases and record exercised and
   untested edges. Graph findings do not expand the approved revision scope.
+- Review the name and description against the nearby playbooks using the
+  routing guidance in author-playbook. Remove words that do not help the
+  reasoner select the right playbook. Keep meaningful intent, qualifiers,
+  and exclusions. Check for name-based references and name collisions
+  before renaming. When either field changes, test opening messages that
+  should select this playbook and similar ones that should route elsewhere.
 - Rewrite the steps the design touches as a whole, so the playbook reads as
   if it was written this way from the start. Remove steps and rules that the
   new design no longer needs.
 - Send every step's `reasoning_level` back as you read it. A rewrite that drops
   the field sets the step to Normal without a warning. When a step saves a wrong
   value, load `ada-tune-reasoning-level` before you rewrite its wording.
+- When you add or edit an ASK, put the acknowledgement and rephrasing rule
+  in the step's instruction if it allows a retry. Run author-playbook's
+  `scripts/check_ask_instructions.py`, fix every FAIL, and verify the retry
+  and fallback in a conversation (`references/ask-instructions.md` there has
+  the template).
 - Before staging, run author-playbook's `scripts/check_playbook_text.py --base
   <live.json> <draft.json>` and fix every FAIL in the text, not in the check.
   It covers the name, the description, general instructions and every ASK, SEND

@@ -76,6 +76,9 @@ judge's evidence to determine whether the agent, simulator, or grader varied.
   the transcript. Change config only after the same failure shows twice.
 - **Report counts by kind:** "targets fixed 4 of 6, controls worse 0 of 8,
   2 cases reworded". A bare "5 of 14 pass" hides which failures are yours.
+- **Lead with what ran:** "ran 14 of 14 planned". "Failed: none" or
+  "serious: 0" from a set where nothing ran is vacuously true and says
+  nothing. Write "not run" and give no pass verdict.
 
 ## 5. Wording the judge reads literally
 
@@ -228,3 +231,13 @@ The sections above still decide whether the case is any good:
   `references/safe-to-run.md` holds the hold rule.
 - **Search for a duplicate first.** If a saved case already tests the outcome,
   show it and ask before saving another.
+
+## 9. Grace cases for every ask
+
+Each ask gets at least one target case where the customer answers the way
+people do, not the way the step expects: a yes in their own language or slang,
+a late answer after the agent moved on, a typo, "the second one" for a listed
+option, a correction of an earlier value, and a put-off such as "let me check
+first". Name the expected result for each: accepted, one plain re-ask, or a
+clean stop. A grace case that fails is a design gap in the ask, its accepted
+values or its exit, not a judge problem.
