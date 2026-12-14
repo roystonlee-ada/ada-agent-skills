@@ -84,6 +84,17 @@ says where it is). Then work from the design, not from the last comment:
 - Read `references/playbook-graph.md`. Save the proposed flow graph, node and
   edge tables, and weak-node review before writing steps. Follow each ASK's
   retry and fallback through its downstream consumers and child returns.
+- Treat the name and description as routing metadata. The reasoner sees
+  both when choosing a playbook. Name the customer's intent or the
+  outcome in a short, distinct phrase. Describe when to use it in the
+  customer's terms, adding an exclusion or qualifier only if it helps
+  distinguish a nearby playbook. Remove words that would not change the
+  routing choice, including draft labels, dates, rollout notes, and
+  implementation details. Put instructions for after selection in the
+  playbook itself.
+  - Use a name like `Help Centre case follow-up` with a description such
+    as `Use when a customer asks for an update on a case they already opened.
+    Route new issues and urgent safety reports through their own flows.`
 - Map each bot turn to one step. One ASK collects one fact. When the board
   has a turn that lists several facts in one question (the person chose it),
   keep that wording in the first ASK and give each fact its own variable, so
@@ -109,6 +120,15 @@ says where it is). Then work from the design, not from the last comment:
   `did_not_answer` out of the list unless a branch needs it, and label it when
   one does. Run `scripts/check_quick_replies.py` on the draft before you stage.
   Read `references/quick-replies.md` for the rules and the fixes.
+- In every ASK that allows a retry, put the retry wording in the step's
+  instruction. Briefly acknowledge what the customer actually said, then
+  rephrase the question and ask only for the missing detail. For a list of
+  accepted values, map each value. On a yes/no check that something worked,
+  map a reported error or restriction to the negative value. A decision ASK
+  that picks the next branch routes an off-list reply instead of re-asking.
+  Run `scripts/check_ask_instructions.py` before staging and test a usable
+  indirect answer, a re-ask, and the fallback. See
+  `references/ask-instructions.md`.
 - Reuse their existing actions. Never invent one. If the design needs data no
   action returns, say so plainly and stop.
 - Branch with IF_ELSE on variables, two or three levels at most.
@@ -139,6 +159,14 @@ two things at once. I've made the time its own question instead."
 Refresh the graph from the persisted draft after staging. Link affected ASK
 paths to cases and annotate exercised edges after authorized tests, following
 `references/playbook-graph.md`. Report unresolved risks and untested edges.
+
+Review the authored playbook before runtime testing. Passing conversations do
+not establish readable authorship. Keep section boundaries meaningful and each
+SEND focused on wording the selected answer. Do not explain what the SEND is
+for, describe a date guard, or put the whole offer-selection procedure in its
+instruction. Put branching in IF_ELSE and exact lookups in a code tool. If a
+SEND needs several paragraphs of conditional policy, restructure before staging.
+Record this authoring review separately from runtime verdicts.
 
 1. Stage it as a draft linked to the approved design (its `work` key). A
    draft with no approved design is not allowed. It needs no diagnosis: the
@@ -174,3 +202,10 @@ For a reasoning SET that needs a fact from Knowledge, read
 extracting a policy value into a variable, not only writing a customer reply.
 For code tool comparisons or restoring an earlier version, use
 `troubleshoot` and its code tool version history runbook.
+
+Platform limit confirmed on 13/11/2026: an ordinary changeset cannot modify a
+Classic V1 playbook description. The server permits description changes only
+through the improvement pipeline, or an edit in Playbooks Classic. A V2
+candidate can still be staged and tested against the unchanged Classic route.
+If routing requires changing the Classic description, record that dependency
+and use the supported path rather than treating a rejected stage as saved.
