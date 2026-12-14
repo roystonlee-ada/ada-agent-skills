@@ -6,6 +6,7 @@ shape, so replace each one with real values from the agent's instance.
 
 ## cases/README.md
 
+```markdown
 # Refund status verification map
 
 Read this index before testing, then use the matching case file as the recipe.
@@ -33,9 +34,11 @@ Read this index before testing, then use the matching case file as the recipe.
 
 - [Refund found](./refund-found.md) covers a customer with a refunded order.
 - [No refund yet](./no-refund-yet.md) covers a customer whose order has none.
+```
 
 ## cases/refund-found.md
 
+```markdown
 # Refund found
 
 A customer asks where their refund is. They get the amount, the date and the
@@ -67,3 +70,4 @@ Preconditions: the draft is staged and the test data holds the refunded order.
 
 - A case that names an amount passes only if the test data holds that order.
 - Chat and voice wording differ. Add a separate voice case.
+```

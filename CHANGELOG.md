@@ -4,6 +4,12 @@ Each version has a section below. A push to `main` that changes the version
 creates a GitHub Release with that section as its notes. To get an email for
 each release, open the repo on GitHub, choose Watch, then Custom, then Releases.
 
+## 2026.12.14.4
+
+- Add unit tests for the `ada-report` renderer: transcript masking, link safety, escaping, warnings and the command line.
+- Add notes to `improve-agent` on inclusive date end bounds, overlapping topic totals and the dashboard counts route, and tell `voice-playbook-builder` to quick-check in chat with `--transport http`.
+- Fix the code fences in the `create-verification-skill` case map example.
+
 ## 2026.12.14.3
 
 - `test-and-fix` now proves the check before it trusts it. `scripts/check_the_check.py` preflights the harness and fixtures, calibrates the judge on known-good and known-bad transcripts, and scores every round three ways: pass, fail or invalid. A round where more than 20% of the non-passing runs are invalid is a broken check, not a broken agent.

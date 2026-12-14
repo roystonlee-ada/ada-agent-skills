@@ -14,6 +14,9 @@ Contents:
 
 ## Window and search behaviour
 
+- Date end bounds are inclusive full days, verified on 16/11/2026. For 28 complete days ending 14/11, use 18/10 through 14/11, not 15/11.
+- If `analytics topics` returns empty, check `topics report --help`. Topic and secondary-intent totals can overlap. Use one primary intent per conversation for a disjoint population decomposition.
+- The authenticated dashboard counts route can provide engaged counts and containment when the CLI summary cannot. Verify the request schema against the local client/API source before using a read helper. Do not substitute the non-test search total for engaged volume.
 - Handoff reasons start on 07/10/2026. When 28 days back crosses that date,
   use `--start 2026-10-07 --end <today>` (YYYY-MM-DD), not `--since 28d`. Use
   the floor date as `--start` for any longer window too.
