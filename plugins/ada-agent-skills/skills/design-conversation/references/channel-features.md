@@ -5,14 +5,14 @@ Each row is a feature that changes what a sample conversation should look
 like, with the published docs.ada.cx page it comes from. Design to the row,
 not to memory: a feature that is not in this table is not on the board.
 
-Last checked against docs.ada.cx release notes: 11/11/2026.
+Last checked against docs.ada.cx release notes: 14/12/2026.
 
 ## What each channel can show
 
-| Feature | Web Chat and Messaging SDK | Social and SMS (WhatsApp, Messenger, Instagram, LINE, Telegram, Viber, X, SMS) | Email | Source |
+| Feature | Web Chat and Messaging SDK | Social and Zendesk Messaging (Messenger, Instagram, LINE, WhatsApp, X, Telegram, Viber, Sunshine Conversations Web Messenger, Zendesk web and mobile) | SMS, Apple Messages and Email | Source |
 |---|---|---|---|---|
-| ASK step shows accepted values as quick replies ("Map the answer using reasoning", one variable, 2 or more values) | Yes, in list order | Not supported yet. The agent asks the question and the customer types the answer | Not supported yet: same as social | [Step reference: quick replies for accepted values](https://docs.ada.cx/docs/automation/playbooks/step-reference#quick-replies-for-accepted-values) |
-| Quick-reply limits | Up to 10 options. A value or label can be up to 256 characters | n/a | n/a | Same step reference |
+| ASK step shows accepted values as quick replies ("Map the answer using reasoning", one variable, 2 or more values) | Yes, in list order | Yes, as buttons (WhatsApp: buttons or a list menu), within the limits below | Not supported: the agent asks the question and the customer types the answer | [Step reference: quick replies for accepted values](https://docs.ada.cx/docs/automation/playbooks/step-reference#quick-replies-for-accepted-values), [Release note 01/12/2026](https://docs.ada.cx/2026-12-01-playbooks-ask-quick-replies-social-channels) |
+| Quick-reply limits | Up to 10 options. A value or label can be up to 256 characters | Messenger, Instagram, LINE: up to 10 buttons of 20 characters (a native Instagram channel allows 13). WhatsApp: up to 3 buttons of 20 characters; 4 to 10 options, or labels of 21 to 24 characters, show a list menu. X: up to 10 buttons of 36 characters. Telegram, Viber, Sunshine Conversations Web Messenger, Zendesk Messaging: up to 10 buttons of 128 characters. Past a channel's limits the customer gets a plain text list of the values, not the labels | n/a | Same step reference |
 | Hide keyboard input on an ASK with quick replies (the customer must tap) | Yes, off by default. The message box returns after a tap | No: the message box stays | No | [Step reference: Ask](https://docs.ada.cx/docs/automation/playbooks/step-reference#ask), [Release note](https://docs.ada.cx/2026-11-05-playbooks-ask-hide-keyboard-input) |
 | Progress messages while a tool runs (a short line after 10 seconds, then every 20) | Yes, one AI Agent setting, off by default | No | No | [Step reference: progress messages](https://docs.ada.cx/docs/automation/playbooks/step-reference#progress-messages-while-a-tool-runs), [Release note](https://docs.ada.cx/2026-11-06-progress-messages-while-a-tool-runs) |
 | Customer writes first, and the playbook reads that first message | Only when a conversation start event is set | Yes | Yes | [Conversation start events for Playbooks](https://docs.ada.cx/2026-08-04-conversation-start-events) |
@@ -38,12 +38,17 @@ Last checked against docs.ada.cx release notes: 11/11/2026.
 ## What this means on the board
 
 - Quick replies: write `options` once. Web Chat and the Messaging SDK draw
-  them as buttons. Every other channel gets the question with a plain list
-  of the values, with no numbers, and the customer types one back: a typed
-  "1" matches nothing. The docs do not support quick replies on those
-  channels yet. Keep labels at 20 characters or less so they read as short
-  buttons (a design rule; the platform allows 256). A typed answer always
-  has to work on every channel except Web Chat with hidden keyboard input.
+  them as buttons. Messenger, Instagram, LINE, X, Telegram, Viber, Sunshine
+  Conversations and Zendesk Messaging draw buttons too, and WhatsApp draws
+  up to 3 buttons or a list menu for 4 to 10 options. SMS, Email and Apple
+  Messages get the question with a plain list of the values, with no
+  numbers, and the customer types one back: a typed "1" matches nothing.
+  Past a channel's limits (see the table) the customer gets that same plain
+  list of values, not labels, so keep labels at 20 characters or less (a
+  design rule: it fits every channel's buttons) and use 2 to 5 options. A
+  typed answer always has to work on every channel except Web Chat with
+  hidden keyboard input. The Conversation View shows the offered options
+  in transcripts (17/11/2026), so a reviewer can see what the customer saw.
 - Hidden keyboard input: set `"hide_keyboard": true` on a bot turn only when
   every answer is one of its `options` and the board's channels are Web Chat
   or the Messaging SDK alone. Give the customer an option for "something
@@ -73,7 +78,7 @@ not designed for in a while:
    loses a feature; a new start event; a new variable a step can read.
 3. Add each as a table row or bullet with its docs.ada.cx link, and add or
    change the "What this means on the board" line it needs. When a feature
-   reaches a new channel, change that cell, and update `BUTTONS` in
+   reaches a new channel, change that cell, and update `QUICK_REPLY_LIMITS` in
    `scripts/board.py` if the board should draw buttons or a list there.
 4. Update the "Last checked" date.
 

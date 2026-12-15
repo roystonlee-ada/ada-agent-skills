@@ -104,3 +104,71 @@ class CardRendering(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+OPTIONS = ["Track order", "Change address", "Cancel"]
+
+
+def ask_design(channel, options):
+    base = design()
+    base["channels"] = [channel]
+    base["scenarios"][1]["turns"] = [
+        {"who": "customer", "text": "Hi"},
+        {"who": "bot", "text": "What do you need?", "options": options},
+    ]
+    return base
+
+
+class QuickRepliesByChannel(unittest.TestCase):
+    def style(self, channel, options=OPTIONS):
+        return board.quick_reply_style(channel, options)
+
+    def test_web_and_sdk_draw_buttons(self):
+        self.assertEqual(self.style("Web chat"), "buttons")
+        self.assertEqual(self.style("Messaging SDK"), "buttons")
+
+    def test_social_and_zendesk_draw_buttons(self):
+        for channel in ["Messenger", "Instagram", "LINE", "X (Twitter)", "Telegram", "Viber",
+                        "Sunshine Conversations Web Messenger", "Zendesk Messaging"]:
+            self.assertEqual(self.style(channel), "buttons", channel)
+
+    def test_sms_email_and_apple_messages_stay_typed(self):
+        for channel in ["SMS", "Email", "Apple Messages"]:
+            self.assertEqual(self.style(channel), "typed", channel)
+
+    def test_whatsapp_three_options_are_buttons(self):
+        self.assertEqual(self.style("WhatsApp"), "buttons")
+
+    def test_whatsapp_four_to_ten_options_are_a_list_menu(self):
+        self.assertEqual(self.style("WhatsApp", ["a", "b", "c", "d"]), "menu")
+        self.assertEqual(self.style("WhatsApp", list("abcdefghij")), "menu")
+
+    def test_whatsapp_labels_of_21_to_24_characters_are_a_list_menu(self):
+        self.assertEqual(self.style("WhatsApp", ["x" * 21, "y"]), "menu")
+        self.assertEqual(self.style("WhatsApp", ["x" * 25, "y"]), "typed")
+
+    def test_whatsapp_past_ten_options_is_typed(self):
+        self.assertEqual(self.style("WhatsApp", list("abcdefghijk")), "typed")
+
+    def test_label_limit_differs_by_channel(self):
+        label = ["x" * 30, "y"]
+        self.assertEqual(self.style("Messenger", label), "typed")
+        self.assertEqual(self.style("X (Twitter)", label), "buttons")
+        self.assertEqual(self.style("Telegram", ["x" * 129, "y"]), "typed")
+
+    def test_board_draws_each_channel_group(self):
+        def render(channel, options=OPTIONS):
+            return board.render(ask_design(channel, options), [])
+        self.assertIn("<div class='opts'><span>Track order</span>", render("Messenger"))
+        self.assertIn("<div class='menu'>", render("WhatsApp", OPTIONS + ["Other"]))
+        self.assertNotIn("<div class='menu'><b>", render("WhatsApp"))
+        for channel in ["SMS", "Email", "Apple Messages"]:
+            page = render(channel)
+            self.assertIn("<div class='list'>Track order<br>Change address<br>Cancel</div>", page, channel)
+            self.assertNotIn("<div class='opts'><span>Track order", page, channel)
+
+    def test_channel_card_describes_each_group(self):
+        card = board.channel_card(["WhatsApp", "Messenger", "SMS"])
+        self.assertIn("a list menu for 4 to 10 options", card)
+        self.assertIn("up to 10 of 20 characters", card)
+        self.assertIn("plain list of the values to type back</span>", card)

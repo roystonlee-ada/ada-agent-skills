@@ -27,7 +27,17 @@ HOME = pathlib.Path.home() / ".ada-architect"
 # Keep these in step with references/channel-features.md.
 # Web Chat and the Messaging SDK: buttons, hidden keyboard input, progress messages.
 BUTTONS = ("web", "messaging sdk", "sdk")
-# Every other channel gets ASK options as a plain list of values to type back.
+# Channels with quick replies, as (prefixes, most options, most characters per label).
+QUICK_REPLY_LIMITS = (
+    (BUTTONS, 10, 256),
+    (("messenger", "instagram", "line"), 10, 20),
+    (("whatsapp",), 3, 20),
+    (("x (twitter)", "twitter"), 10, 36),
+    (("telegram", "viber", "sunshine", "zendesk"), 10, 128),
+)
+WHATSAPP_MENU_OPTIONS = 10
+WHATSAPP_MENU_LABEL = 24
+# Every other channel, and any ask past a channel's limits, gets the values as a plain list to type back.
 SOCIAL = ("messenger", "whatsapp", "instagram", "line", "telegram", "viber", "x (twitter)", "twitter", "apple messages", "sms")
 EMAIL = ("email",)
 e = html.escape
@@ -40,6 +50,25 @@ def load(text: str) -> dict:
 
 def is_social(channel: str) -> bool:
     return channel == "x" or channel.startswith(SOCIAL)
+
+
+def channel_matches(channel: str, prefixes: tuple) -> bool:
+    return channel == "x" and "x (twitter)" in prefixes or channel.startswith(prefixes)
+
+
+def quick_reply_style(channel: str, options: list) -> str:
+    """How an ASK's options reach the customer on one channel: buttons, menu or typed."""
+    c = channel.lower()
+    for prefixes, most_options, most_label in QUICK_REPLY_LIMITS:
+        if not channel_matches(c, prefixes):
+            continue
+        longest = max((len(str(o)) for o in options), default=0)
+        if len(options) <= most_options and longest <= most_label:
+            return "buttons"
+        if prefixes == ("whatsapp",) and len(options) <= WHATSAPP_MENU_OPTIONS and longest <= WHATSAPP_MENU_LABEL:
+            return "menu"
+        return "typed"
+    return "typed"
 
 
 def problems(design: dict) -> list[str]:
@@ -107,7 +136,16 @@ def channel_card(channels: list[str]) -> str:
     for name in channels:
         c = name.lower()
         rich = c.startswith(BUTTONS)
-        quick = "buttons" if rich else "plain list of the values to type back"
+        if c.startswith("whatsapp"):
+            quick = "up to 3 buttons; a list menu for 4 to 10 options"
+        elif c.startswith(BUTTONS):
+            quick = "buttons"
+        elif any(channel_matches(c, p) for p, _, _ in QUICK_REPLY_LIMITS):
+            limit = next(n for p, n, _ in QUICK_REPLY_LIMITS if channel_matches(c, p))
+            chars = next(m for p, _, m in QUICK_REPLY_LIMITS if channel_matches(c, p))
+            quick = f"buttons, up to {limit} of {chars} characters; past that, a plain list of the values to type back"
+        else:
+            quick = "plain list of the values to type back"
         chips = [
             ("Quick replies", quick),
             ("Typing", "can be hidden on an ask" if rich else "always open"),
@@ -198,7 +236,7 @@ def embed_cards(design: dict, base: pathlib.Path) -> None:
                         card["data"] = "data:image/png;base64," + base64.b64encode(file.read_bytes()).decode()
 
 
-def bubble(turn: dict, listed: bool, index: str, translation_language: str, email: bool = False) -> str:
+def bubble(turn: dict, channel: str, index: str, translation_language: str, email: bool = False) -> str:
     who = turn.get("who")
     speaker = {"customer": "Customer email" if email else "Customer", "system": "System"}.get(who, "Reply email" if email else "Agent")
     if who == "bot" and turn.get("progress"):
@@ -213,12 +251,18 @@ def bubble(turn: dict, listed: bool, index: str, translation_language: str, emai
     if turn.get("card"):
         parts.append(card_html(turn["card"]))
     options = turn.get("options") or []
-    if who != "system" and options and turn.get("hide_keyboard") and not listed:
-        parts.append("<div class='opts'>" + "".join(f"<span>{e(o)}</span>" for o in options) + "</div><div class='img'>Typing off: tap an option</div>")
-    elif who != "system" and options and listed:
-        parts.append("<div class='list'>" + "<br>".join(e(str(o)) for o in options) + "</div>")
-    elif who != "system" and options:
-        parts.append("<div class='opts'>" + "".join(f"<span>{e(o)}</span>" for o in options) + "</div>")
+    if who != "system" and options:
+        style = quick_reply_style(channel, options)
+        chips = "".join(f"<span>{e(o)}</span>" for o in options)
+        if style == "buttons":
+            parts.append(f"<div class='opts'>{chips}</div>")
+            if turn.get("hide_keyboard") and channel.lower().startswith(BUTTONS):
+                parts.append("<div class='img'>Typing off: tap an option</div>")
+        elif style == "menu":
+            rows = "".join(f"<li>{e(o)}</li>" for o in options)
+            parts.append(f"<div class='menu'><b>List menu</b><ul>{rows}</ul></div>")
+        else:
+            parts.append("<div class='list'>" + "<br>".join(e(str(o)) for o in options) + "</div>")
     translation = e(turn.get("translation") or "").replace("\n", "<br>")
     translated_options = "".join(f"<li>{e(label)}</li>" for label in turn.get("options_translation") or [])
     if translated_options:
@@ -274,6 +318,7 @@ h2{font-size:18px;font-weight:500;letter-spacing:-.01em;margin:28px 0 12px}
 .cardimg{margin-top:8px;max-width:340px} .cardimg img,.cardimg svg{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
 .cardcap{font-size:12px;color:var(--mute);margin-top:4px}
 .list{margin-top:8px}
+.menu{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--card)} .menu ul{margin:4px 0 0;padding-left:18px}
 .prog .bub{background:transparent;border:1px dashed var(--line);color:var(--mute);font-style:italic;font-size:13px}
 .ch{padding:8px 0;border-top:1px solid var(--line)} .ch:first-child{border-top:0} .ch b{display:block;margin-bottom:6px}
 .cf{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px} .cf i{font-style:normal;color:var(--mute)}
@@ -340,7 +385,7 @@ def js(value) -> str:
 
 def render(design: dict, warnings: list[str]) -> str:
     channels = design.get("channels") or ["Web chat"]
-    listed = not any(c.lower().startswith(BUTTONS) for c in channels[:1])
+    channel = str(channels[0])
     email = str(channels[0]).lower().startswith(EMAIL)
     translation_language = design.get("translation_language") or "English"
     notes = "".join(f"<li>{e(n)}</li>" for n in design.get("notes") or [])
@@ -350,11 +395,11 @@ def render(design: dict, warnings: list[str]) -> str:
     for s in scenarios:
         sid = str(s.get("id", ""))
         tabs.append(f"<button data-tab='{e(sid)}'>{e(s.get('title', ''))}</button>")
-        turns = "".join(bubble(t, listed, str(i), translation_language, email) for i, t in enumerate(s.get("turns") or [], 1))
+        turns = "".join(bubble(t, channel, str(i), translation_language, email) for i, t in enumerate(s.get("turns") or [], 1))
         alternates = []
         for path in s.get("paths") or []:
             path_turns = "".join(
-                bubble(t, listed, f"{path.get('id', '')}/{i}", translation_language, email)
+                bubble(t, channel, f"{path.get('id', '')}/{i}", translation_language, email)
                 for i, t in enumerate(path.get("turns") or [], 1)
             )
             alternates.append(

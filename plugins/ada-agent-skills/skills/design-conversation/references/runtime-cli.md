@@ -28,6 +28,8 @@ does not show, use the instance dashboard's channel settings and the
 assigned playbooks. If you still cannot verify greeting text, CSAT settings
 or exit behavior, flag it as OPEN with the specific check needed.
 
+In Codex, ChatGPT or any shell where `${CLAUDE_SKILL_DIR}` shows empty, it means the folder this skill loaded from: use that folder's path in its place.
+
 ## Inside Ada Architect
 
 The native board accepts customer and bot turns. Put the core paths there

@@ -45,6 +45,8 @@ refused. Offer a writable instance, or the steps that only read. A write that
 exits with code 7 means the same. Stop, name the change, and leave
 `~/.adacli/config` alone. `setup-adacli` has the full rule.
 
+In Codex, ChatGPT or any shell where `${CLAUDE_SKILL_DIR}` shows empty, it means the folder this skill loaded from: use that folder's path in its place.
+
 ## Inside Ada Architect
 
 Run the same commands. Do not promote: the person does it.
