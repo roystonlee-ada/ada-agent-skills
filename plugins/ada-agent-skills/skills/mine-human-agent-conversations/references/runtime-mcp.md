@@ -18,6 +18,7 @@ Contents:
 |---|---|
 | Learn the filters | `get_available_filters`. Find `HANDOFF`, `TOPIC`, `INTENT`, `HANDOFFREASON` |
 | Size a cluster (step 1) | `get_ada_metric` with `metric_type: conversation_volume_engaged`, both dates, and filters `HANDOFF IS true` with `TOPIC IS <id>` or `INTENT IS <id>`. It returns one number. Use the same dates for every cluster |
+| Count only succeeded handoffs | Not checked on this route: whether `HANDOFF IS true` counts failed attempts. Read a sample with `get_conversation` and report any handoff with no `live_agent_message` after its `handoff_triggered` entry apart from the size, naming it a failed or one-way handoff (ASSUMED, the two look the same here) |
 | Topic and intent ids | `list_entities` with `entity_type: topics` and `detail: full` |
 | List handed-off conversations (step 3) | `get_conversations` with `detail_level: SUMMARY`, both dates and the same filters. Page with `offset` and `next_offset`. Each row has a `conversation_url` |
 | Read the replies (step 3) | `get_conversation` on the id. Look for `live_agent_message` entries after the `handoff_triggered` entry |
@@ -51,4 +52,6 @@ when the integration relays them.
 - No tool lists a helpdesk's tickets. A handoff that returns no replies needs the
   export in `references/replies-source.md`.
 - To check that a path holds across people, group by `agent_name` yourself from
-  the conversations you read.
+  the conversations you read. When `agent_name` is generic, such as "Support
+  Agent", group by the sign-off in the `content` instead.
+- When the topic ids return no volume, size by `INTENT IS <id>`.
