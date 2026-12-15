@@ -4,6 +4,12 @@ Each version has a section below. A push to `main` that changes the version
 creates a GitHub Release with that section as its notes. To get an email for
 each release, open the repo on GitHub, choose Watch, then Custom, then Releases.
 
+## 2026.12.15.2
+
+- `mine-human-agent-conversations` sizes only handoffs that succeeded and reports failed ones apart, falls back to `primary_intent_name` when `generated_topic` is empty, groups handoff targets by id, and tells human agents apart by sign-off when the agent name is generic.
+- It pages `knowledge list` with `--limit 100` before calling an article missing.
+- Add `scripts/mine_handoffs.py` with unit tests for the sizing, target grouping, sign-off and paging rules.
+
 ## 2026.12.15.1
 
 - `design-conversation` boards draw ASK options as buttons on Messenger, Instagram, LINE, WhatsApp, X, Telegram, Viber, Sunshine Conversations and Zendesk Messaging, and as a list menu on WhatsApp for 4 to 10 options. SMS, Email and Apple Messages stay a typed list. The channel table cites the 01/12/2026 release note and per-channel limits.

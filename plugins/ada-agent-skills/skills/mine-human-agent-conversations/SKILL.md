@@ -36,9 +36,13 @@ at step 7 does not.
 
 - One agent, one window: 28 days, never before 07/10/2026 (handoff reasons start
   that day). Exclude test users.
-- The population is the handed-off conversations. Count them by topic or intent
-  for the whole window. That count is the size of every candidate. A sample sizes
-  nothing.
+- The population is the handed-off conversations whose handoff succeeded. Count
+  them by topic for the whole window, and by intent when the topics are empty.
+  That count is the size of every candidate. A sample sizes nothing.
+- A handoff search also returns failed attempts, and a failed attempt holds no
+  human reply. Count only handoffs whose details show a succeeded status. Report
+  the failed ones apart, never inside a size.
+- Group handoff targets by target id. One target can carry two display names.
 - If `improve-agent` or the person gave you clusters, use them and skip the
   topic split.
 
@@ -58,7 +62,9 @@ replies and no export.
 For each of the largest clusters, read the human replies in at least 8
 handed-off conversations (5 when `improve-agent` called you). Spread the sample
 across at least two human agents and two weeks, because one person's habit is
-not a rule. Fill the record in `references/playbook-candidates.md` for each
+not a rule. When the agent name is generic, such as "Support Agent", tell people
+apart by the sign-off in the message text, because one agent id can cover
+several people. Fill the record in `references/playbook-candidates.md` for each
 conversation. Keep facts and numbers, and leave out personal data.
 
 ## 4. Find the modal path
@@ -90,7 +96,8 @@ task with a person.
 ## 6. Check what already exists
 
 Before you call a candidate new, check for the same task in knowledge, playbooks,
-tools and coaching. List what you searched. If the agent already has a playbook
+tools and coaching. List the whole knowledge base, paging until a page comes
+back short, before you call an article missing. List what you searched. If the agent already has a playbook
 for it and still hands off, the candidate is a fix, so send it to
 `diagnose-conversation`. If the tool already exists, the rung is cheaper than it
 looks.
