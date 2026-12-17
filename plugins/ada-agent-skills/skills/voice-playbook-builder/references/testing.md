@@ -32,9 +32,27 @@ What sims hide:
   sims can pass (`shipping.md` §3).
 
 Cover: each row of the decision table, the unverified path, an off-topic reply mid-question, "I don't know", a request for a
-person, a correction ("actually, it's…"), and an API failure (describe it in `external_systems`).
+person, a correction ("actually, it's…"), and an API failure (describe it in `external_systems`). Then the voice cases a
+chat copy never covers:
+- **Cut-in:** the caller talks over the longest question. Criterion: the question comes back shorter, never word for word.
+- **Status question:** the caller asks "am I booked?" before the work is done. Criterion: the agent says not yet and why,
+  and never claims it is done, not even in a hold line.
+- **Silence after a statement:** the caller stays quiet after a read-back. Criterion: every agent turn before the closing
+  line ends in a question.
+- **Person request:** the caller asks for a person mid-flow. Criterion: the transfer starts within 10 seconds of the
+  request, and the agent says nothing after the transfer line.
 
-**Judge by the transcript, not the grader.** The grader also reads internal events. It has failed "never reads an ID" because
+A voice case is written for voice. Copying chat cases to the voice channel with the same criteria tests the logic twice and
+the call never.
+
+**Score every voice run on the call, passed or failed.** Run `monitor.py --file <transcript.json> --never-say <claims>` (or
+`--conversations <ids>`) with the claims the design forbids, such as `booked,confirmed,cancelled`. It flags a turn with no
+question that the caller then filled, a question said twice word for word, a forbidden claim in any line including hold
+lines, and a transfer more than 10 seconds after a person request. Sim calls are recorded too: open the recording (the
+runtime file says where) for any flagged run and for one passed run per path. A run the grader passed and the monitor
+flags is a fail.
+
+**Judge by the call, not the grader.** The grader also reads internal events. It has failed "never reads an ID" because
 an id sat in a variable, and "never says pending" for a pause that legitimately starts next cycle. Treat the sim as a caller,
 the grader as a junior reviewer, and the transcript as the truth. Write the key caller line as "Your reply to THAT question
 must be exactly: …". Sim callers wander off script otherwise.
@@ -59,7 +77,8 @@ failed API call, and they don't sound like a phone line. So call in yourself bef
   - *Real test accounts:* where the customer has them, they exercise the real APIs too.
 - A fixture doesn't stop a real write, so run irreversible paths only on accounts set up for them. Cancels and pauses are usually single-use per account.
 - Never speak a test marker ("Test mode…"): it changes how generative steps behave.
-- **Listen to the recording**, not just the transcript: clipped sends, long silences and read-backs only show up in audio.
+- **Listen to the recording**, not just the transcript: clipped sends, long silences, cut-ins and read-backs only show up
+  in audio.
 - Check each call in full: did it reach the intended steps, set the
   variables you expected, and end the way you designed?
 

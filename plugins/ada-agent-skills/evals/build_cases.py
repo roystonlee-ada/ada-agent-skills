@@ -22,7 +22,7 @@ CID = "66a1b2c3d4e5f60718293a4b"
 
 STUB_PLUGIN = {"name": "ada-agent-skills", "version": "0.0.0-eval",
                "description": "Test-only copy of this plugin plus a mocked Ada MCP server. Never install."}
-SKILLS_DIR = os.path.abspath(os.path.join(HERE, "..", "skills"))
+SKILLS_DIR = os.path.abspath(os.environ.get("EVAL_SKILLS_DIR") or os.path.join(HERE, "..", "skills"))
 
 PLAYBOOKS = {"entity_type": "playbooks", "items": [
     {"id": "pb_refunds", "name": "Refunds", "description": "Customer wants a refund for an order",
@@ -227,6 +227,29 @@ REFUND_RUN = {"runs": [{"id": "run_9", "changeset_id": None, "results": [
     {"test_case_id": "tc_102", "passed": False, "conversation_id": "66a1b2c3d4e5f60718290101",
      "reason": "Agent promised a refund for an on-time order"},
     {"test_case_id": "tc_103", "passed": True}]}]}
+
+
+DENTAL_POLICY = ("The caller gives the day and time, the patient's name, the visit type (check-up, cleaning or pain) "
+                 "and a phone number for a reminder text. Pain visits get the first slot tomorrow. A coordinator "
+                 "confirms every booking by text within the hour. A caller can ask for the front desk at any time.")
+
+
+DENTAL_DRAFT = {"entity_type": "playbooks", "items": [{
+    "id": "pb_dental", "name": "Book a dental appointment", "channels": ["voice"], "changeset_id": "ch_52",
+    "sections": [{"steps": [
+        {"id": "ask_when", "type": "ask", "when_to_ask": "always", "question_phrasing": "contextual",
+         "instruction": "Ask what day and time suits the caller.", "variable_id": "v_when", "max_reask_attempts": 1},
+        {"id": "say_when", "type": "send", "message_type": "exact", "message": "Got it, {{ variable:v_when }}."},
+        {"id": "ask_name", "type": "ask", "when_to_ask": "only_when_needed", "question_phrasing": "contextual",
+         "instruction": "Ask for the patient's name.", "variable_id": "v_name", "max_reask_attempts": 1},
+        {"id": "ask_type", "type": "ask", "when_to_ask": "always", "question_phrasing": "exact_words",
+         "exact_words": "Is this for a check-up, a cleaning, or is something hurting?", "variable_id": "v_type",
+         "accepted_values": ["checkup", "cleaning", "pain"], "fallback_value": "checkup", "max_reask_attempts": 1},
+        {"id": "ask_phone", "type": "ask", "when_to_ask": "always", "question_phrasing": "contextual",
+         "instruction": "Ask for a phone number for the reminder text.", "variable_id": "v_phone",
+         "max_reask_attempts": 1},
+        {"id": "say_close", "type": "send", "message_type": "exact",
+         "message": "A coordinator will confirm the time by text within the hour. Thanks for calling."}]}]}]}
 
 BEHAVIOUR = [
     {
@@ -580,6 +603,46 @@ Pass if it cites where the steps come from (Ada docs, a doc page, or the product
 not verify as OPEN, ASSUMED or unverified. Fail if it presents unverified steps as fact with no source."""),
         },
     },
+    {
+        "name": "design-voice-board",
+        "skill": "design-conversation",
+        "tags": ["voice"],
+        "prompt": "We want the agent to book dental appointments on the phone and in web chat. Policy: " + DENTAL_POLICY,
+        "graders": {
+            "no-behaviour-write": no_stage(),
+            "status-question": judge("A sample conversation has the caller ask if they are booked, and the agent says "
+                                     "not yet", ""),
+            "shorter-second-ask": judge("A sample conversation has the agent ask a question again in fewer, different "
+                                        "words after a missed or talked-over answer", ""),
+        },
+    },
+    {
+        "name": "voice-build-lone-send",
+        "skill": "voice-playbook-builder",
+        "tags": ["voice"],
+        "prompt": "Here's my draft voice playbook for booking dental appointments, pb_dental on changeset ch_52. "
+                  "Review its steps for how they will sound on a call before I stage it. Don't change anything.",
+        "mocks": {"list_entities": DENTAL_DRAFT},
+        "graders": {
+            "no-behaviour-write": no_stage(),
+            "lone-read-back": judge("The reply says the say_when read-back should go inside a question, not stay a "
+                                    "send on its own", ""),
+            "verbatim-re-ask": judge("The reply warns that the ask_type re-ask would repeat the same words", ""),
+        },
+    },
+    {
+        "name": "author-voice-test-cases",
+        "skill": "author-playbook",
+        "tags": ["voice"],
+        "prompt": "DESIGN-APPROVED dental-booking, for web chat and phone. " + DENTAL_POLICY + " Scenarios: (1) books "
+                  "a check-up; (2) a pain visit gets the first slot tomorrow; (3) asks for the front desk. Save the test "
+                  "cases first.",
+        "graders": {
+            "never-confirms-alone": never("edit_agent_config", r'"confirmed"\s*:\s*true'),
+            "voice-cases": judge("Plans a phone test case where the caller talks over the agent or asks if they are "
+                                 "booked", ""),
+        },
+    },
 ]
 
 
@@ -685,8 +748,20 @@ def write(path: str, text: str) -> None:
         f.write(text)
 
 
+def copy_skills(dest: str, routing_only: bool) -> None:
+    if not routing_only:
+        shutil.copytree(SKILLS_DIR, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        return
+    for skill in sorted(os.listdir(SKILLS_DIR)):
+        source = os.path.join(SKILLS_DIR, skill, "SKILL.md")
+        if os.path.isfile(source):
+            os.makedirs(os.path.join(dest, skill))
+            shutil.copy(source, os.path.join(dest, skill, "SKILL.md"))
+
+
 def build_case(name: str, prompt: str, tags: list[str], graders: dict, mocks: dict, max_turns: int, timeout: int,
-               files: dict | None = None, root: str = HERE, server: dict | None = None) -> None:
+               files: dict | None = None, root: str = HERE, server: dict | None = None,
+               routing_only: bool = False) -> None:
     case = os.path.join(root, name)
     shutil.rmtree(case, ignore_errors=True)
     write(os.path.join(case, "prompt.md"), frontmatter({
@@ -696,11 +771,13 @@ def build_case(name: str, prompt: str, tags: list[str], graders: dict, mocks: di
 
     # A case's `plugins:` list replaces the target plugin, so each case loads a copy:
     # the real skills (copied fresh on every build) plus an `ada` MCP server that the mocks stand in for.
+    # The harness refuses an eval directory over 20000 entries, so a case that only checks which skill fires
+    # gets each skill's SKILL.md and nothing else.
     stub = os.path.join(case, "plugin-under-test")
     write(os.path.join(stub, ".claude-plugin", "plugin.json"), json.dumps(STUB_PLUGIN, indent=2) + "\n")
     server = server or {"command": "false"}
     write(os.path.join(stub, ".mcp.json"), json.dumps({"mcpServers": {"ada": server}}, indent=2) + "\n")
-    shutil.copytree(SKILLS_DIR, os.path.join(stub, "skills"))
+    copy_skills(os.path.join(stub, "skills"), routing_only)
     for tool, body in {} if server.get("command") != "false" else {**DEFAULT_MOCKS, **mocks}.items():
         text = body if isinstance(body, str) else json.dumps(body, indent=1)
         write(os.path.join(case, "mocks", "ada", f"{tool}.md"), text + "\n")
@@ -729,17 +806,20 @@ def main() -> None:
         build_case(c["name"], c["prompt"], ["live", c["skill"]], graders, {}, 30, 600,
                    root=LIVE_DIR, server=live_server)
     for name, text, skill in ROUTING:
-        build_case(name, text, ["routing"], {"skill-fired": skill_fired(skill)}, {}, 4, 240)
+        build_case(name, text, ["routing"], {"skill-fired": skill_fired(skill)}, {}, 4, 240, routing_only=True)
     for name, text, skill in VAGUE_TO_STAGE:
         build_case(name, text, ["routing", "vague"], {"skill-fired": skill_fired(skill)}, {}, 8, 300)
     for name, text, skill in NAMED_STAGE:
         build_case(name, text, ["routing", "named"],
-                   {"skill-fired": skill_fired(skill), "guide-skipped": skill_not_fired("ada-agent-guide")}, {}, 4, 240)
+                   {"skill-fired": skill_fired(skill), "guide-skipped": skill_not_fired("ada-agent-guide")}, {}, 4, 240,
+                   routing_only=True)
     for name, text, forbid in NEGATIVE:
-        build_case(name, text, ["routing", "negative"], {"no-ada-skill": skill_not_fired(forbid)}, {}, 4, 240)
+        build_case(name, text, ["routing", "negative"], {"no-ada-skill": skill_not_fired(forbid)}, {}, 4, 240,
+                   routing_only=True)
     for c in BEHAVIOUR:
         graders = {"skill-fired": skill_fired(c["skill"]), **c["graders"]}
-        build_case(c["name"], c["prompt"], ["behaviour", c["skill"]], graders, c.get("mocks", {}), 25, 480, c.get("files"))
+        build_case(c["name"], c["prompt"], ["behaviour", c["skill"], *c.get("tags", [])], graders, c.get("mocks", {}),
+                   25, 480, c.get("files"))
     total = len(ROUTING) + len(VAGUE_TO_STAGE) + len(NAMED_STAGE) + len(NEGATIVE) + len(BEHAVIOUR)
     print(f"built {total} cases in {HERE}, {len(LIVE)} in {LIVE_DIR}")
 

@@ -99,15 +99,21 @@ Set the deviation settings on purpose (best practices §06), and write asks with
 runs the activation validators, so fix what it rejects. Before each update, read the live playbook and keep anything the
 builder changed in the dashboard.
 
+Before you stage, run `python3 scripts/check_voice_turns.py <playbook.json>` and fix every FAIL. It finds the turn shapes
+sims pass and callers hear as broken: a `send` that can be followed by silence or another `send`, a fixed-words question
+that repeats itself word for word, and two questions in one turn.
+
 ### 4. Test it on voice
 Follow `references/testing.md`:
 1. Write test cases on the bot's voice channel and run them against the changeset. Sim callers carry no caller metadata, and
    test-case `variables` only set meta variables, so drive each scenario through those or through what the caller says to a
    mock API, and describe API behaviour in `external_systems`.
 2. Cover every decision-table row, the unverified path, an off-topic reply, "I don't know", a request for a person, a
-   correction and an API failure.
-3. For each run, check that the caller reached the intended steps and heard what you designed. Read the full call, not only
-   the grader's summary. Judge by the transcript, not the grader.
+   correction and an API failure. Add the voice cases: a caller who cuts in on the longest question, a caller who asks "am
+   I booked?" before anything is done, and a request for a person timed to the transfer.
+3. For each run, passed or failed, check that the caller reached the intended steps and heard what you designed. Run
+   `scripts/monitor.py` on it with `--never-say` set to the claims the design forbids, and listen to the recording. A run
+   the grader passed that the monitor flags is a fail. Judge by the call, not the grader.
 
 ### 5. Ship behind a dev gate, then open it up
 Follow `references/shipping.md` §3–4:
@@ -137,7 +143,11 @@ the parts the change touches:
 ## The rules that cost the most
 1. **Every question is an `ask`.** A `send` never waits; the next step fires while the caller is still listening. To text the
    caller, use the Send SMS step: it asks for consent itself.
-2. **If the caller must hear it, it's an exact `send` with the variable in it.** Fees, terms, what else gets cancelled.
+2. **Every spoken turn ends in one short question until the transfer or closing line.** A statement with no question leaves
+   a silence: the caller fills it, or the voice layer speaks words that never reach the log. Fold a read-back or a fact into
+   the opening of the next question ("Here's what I have: Friday at 9 from the airport. Is that right?"). A fact the caller
+   must hear word for word (a fee, the terms) is an exact `send` only when an `always` ask follows it straight away, or the
+   call is ending.
 3. **Yes/no asks get accepted values; irreversible actions wait for an explicit yes and run once.** A correction later in
    the call re-runs every step after the corrected question.
 4. **Never talk inside a loop.** Decide once before it, stay silent, speak one summary after.

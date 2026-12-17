@@ -67,8 +67,10 @@ read-only: change nothing while you learn.
 - The agent's voice notes, if any: the reviewer's standing rules for wording,
   form of address, emoji and message length. Follow them in every board.
 
-If the channel is voice (phone), load voice-playbook-builder for the voice design checklist and patterns before you draft the board.
-For every other channel on the board, read `references/channel-features.md`.
+If any channel on the board is voice (phone), including a board shared with
+chat, read `references/voice-turns.md` before you draft and design every
+scenario to it, and load voice-playbook-builder for the voice design
+checklist. For every other channel on the board, read `references/channel-features.md`.
 It says what each channel can show (quick replies, hidden keyboard input,
 images), who writes first, and what email adds, each with its docs.ada.cx
 source. Design to it, not to memory.
@@ -224,6 +226,9 @@ fix it first, and never show one with a known failure.
 - Each completed transaction shows its verified outcome in a card or a
   channel-appropriate text equivalent. The review covers which result
   unlocks the confirmation and what the customer sees if it is pending.
+- On a board with a voice channel: every agent turn before the transfer or
+  closing line ends in one question, no question repeats word for word, and
+  the four voice scenarios in `references/voice-turns.md` are shown.
 - `work` and `title` are set, and the block is valid JSON.
 The runtime file says how to run these checks where a tool does it for you.
 Check the rendered board or the runtime’s readable transcript fallback.

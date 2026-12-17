@@ -4,6 +4,15 @@ Each version has a section below. A push to `main` that changes the version
 creates a GitHub Release with that section as its notes. To get an email for
 each release, open the repo on GitHub, choose Watch, then Custom, then Releases.
 
+## 2026.12.18.1
+
+- Voice builds hold every spoken turn to one short question until the transfer or closing line. `design-conversation` reads a new `references/voice-turns.md` whenever any channel on the board is voice, including a board shared with chat, and its board check flags a voice turn with no question, a question repeated word for word, a spoken turn over 30 words and buttons on a voice-only board.
+- `voice-playbook-builder` folds read-backs into the next question instead of a lone `send`, gives fixed-words asks no re-ask and a shorter second ask in different words, answers "am I booked?" with "not yet", and adds engine rows for statement turns, verbatim re-asks, hold lines that echo the caller and lost person requests. Add `scripts/check_voice_turns.py`, which fails those turn shapes in a playbook JSON before staging.
+- `monitor.py` flags a turn with no question that the caller filled, a question said twice word for word, `--never-say` claims in any line including hold lines, and a transfer more than 10 seconds after a person request. `--file` reads a saved transcript.
+- `author-playbook` routes to the voice builder for any voice channel, runs the turn check before staging, and writes voice test cases (cut-in, status question, transfer timing) instead of copying chat cases to the voice channel. `test-and-fix` scores every voice run with the call check, passed runs too.
+- Add `evals/test_voice_checks.py` and three voice behaviour evals. `EVAL_SKILLS_DIR` builds the cases against another copy of the skills, so a new eval can be run on the old text.
+- Routing, named and negative eval cases copy each skill's `SKILL.md` only. The full copy in every case had reached the harness's 20000-entry cap, so one more case stopped the whole suite.
+
 ## 2026.12.15.2
 
 - `mine-human-agent-conversations` sizes only handoffs that succeeded and reports failed ones apart, falls back to `primary_intent_name` when `generated_topic` is empty, groups handoff targets by id, and tells human agents apart by sign-off when the agent name is generic.

@@ -29,6 +29,7 @@ instance.
 | Read a run | `adacli <inst> testing runs get <run-id>`, then `python3 scripts/runsummary.py --instance <inst> --prefix <var prefix> <run ids>` |
 | Quick check in chat | `adacli <inst> chat talk --changeset <id> --var <name>=<value>`. Good for logic and wording, blind to voice behaviour |
 | Read a call in full | `python3 scripts/monitor.py --instance <inst> --conversations <id> --detail`. Or `adacli <inst> conversations get <id>` |
+| Hear a call | `adacli <inst> conversations transcript <id> --json`, then open `call_recording.call_recording_url` within the hour it stays valid. Sims are recorded too |
 | Read real calls through a playbook | `python3 scripts/monitor.py --instance <inst> --playbook <id> --start <date>` |
 | Test an action with literal values | `python3 scripts/action_test.py --instance <inst> --action <id> --set <var id>=<value>` |
 | Update an action's code | `adacli <inst> actions update <id> --request-body '{"request_body": "<json>"}'`. A raw PUT on the action endpoint returns 500 for every body |
@@ -45,7 +46,8 @@ All use the adacli session (`adacli <inst> login` first). They read; only
 |---|---|
 | `prereq_check.py` | Adacli current, session live, MCP signed in, client behaviours read from real calls |
 | `runsummary.py` | One screen per test run: pass/fail, failed criteria, what was said, variables set |
-| `monitor.py` | Reads calls and flags what didn't go as designed |
+| `monitor.py` | Reads calls and flags what didn't go as designed. On voice it also flags a turn with no question the caller filled, a question said twice word for word, `--never-say` claims and a late transfer. `--file` reads a saved transcript |
+| `check_voice_turns.py` | Reads a playbook JSON and fails turn shapes that break on a call: a `send` followed by silence or another `send`, a fixed-words re-ask, two questions in one turn. No session needed |
 | `action_test.py` | Runs an action with literal values and shows what each output stores |
 | `ada_api.py` | The dashboard API helper the others import |
 

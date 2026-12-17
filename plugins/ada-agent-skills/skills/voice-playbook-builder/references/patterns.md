@@ -134,9 +134,11 @@ At most 5 items per turn: the engine stops a `go_to` target after 5 visits in on
 SET   tries = {{ variable:<tries> }} + 1
 IF    tries gte "<limit>"  →  GO TO <other path>
 SET   value = "NONE"
-SEND  exact "I didn't find that one — let's try again."     (optional)
-GO TO <the capture ask>      ← that ask must be when_to_ask "always"
+ASK   always, a shorter question in different words  →  value
 ```
+The second ask is never the first one again: a caller who cut in hears the same words twice and thinks the line is broken.
+Make it shorter ("SUV or Luxury SUV?"), say "I didn't catch that" at its start, not in a `send` of its own, and give the
+first ask `max_reask_attempts: 0` so the engine doesn't repeat it first.
 
 ## Emails and numbers: `EMAIL_ASK` / `NUMBER_ASK`
 - Email: `voice.capture_modes ["conversation","sms"]`, `confirmation_style "spell"`. Add to the instruction: "A reply that adds

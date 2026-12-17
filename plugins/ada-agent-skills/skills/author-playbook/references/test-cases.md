@@ -241,3 +241,22 @@ option, a correction of an earlier value, and a put-off such as "let me check
 first". Name the expected result for each: accepted, one plain re-ask, or a
 clean stop. A grace case that fails is a design gap in the ask, its accepted
 values or its exit, not a judge problem.
+
+## 10. Voice cases
+
+A chat case copied to the voice channel tests the logic again and the call
+not at all. The judge reads text, so it passes a call where the caller cut in,
+heard a question twice or heard "all done" in a hold line. When a voice channel
+is in scope, add these target cases on the voice channel, each with a criterion
+the judge can find in the transcript:
+- The caller talks over the longest question. Good: the agent asks again in
+  fewer words. Fail: the same question word for word.
+- The caller asks "is it done?" before it is. Good: the agent says not yet.
+  Fail: any line, including "one moment" lines, that says it is done.
+- The caller says nothing new after a read-back. Good: every agent turn before
+  the closing line ends in a question.
+- The caller asks for a person mid-flow. Good: the transfer starts at once and
+  nothing is said after the transfer line.
+
+The judge cannot hear timing or audio. Score each voice run with the call
+check in voice-playbook-builder's `references/testing.md` as well.
