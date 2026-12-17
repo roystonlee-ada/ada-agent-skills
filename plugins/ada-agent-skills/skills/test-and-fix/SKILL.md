@@ -218,6 +218,13 @@ Each round:
    When a substantive answer fails a literal-word check, compare the criterion
    with the approved outcome before choosing a fix.
 
+   On voice, score every run, passed ones too, with the call check in
+   voice-playbook-builder's `references/testing.md` before you count it. The
+   judge reads text and passes a caller who heard a question twice, a hold
+   line that claims it is done, or a late transfer. A judge pass the call
+   check flags is a fail, owned by the playbook unless the check shows the
+   case is wrong.
+
    Scan every finished transcript, baseline included, for a handoff or
    handoff-triage playbook that the simulated customer reached in a later turn.
    Note it in the round log and hold that case until the person confirms.

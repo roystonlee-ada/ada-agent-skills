@@ -38,7 +38,8 @@ same by hand:
 
 | CLI script | MCP replacement |
 |---|---|
-| `monitor.py` on test runs | `get_test_runs`, then `get_conversation` per run. Read the caller turns, what the caller heard, each variable set and the playbook events |
+| `monitor.py` on test runs | `get_test_runs`, then `get_conversation` per run, passed or failed. Read the caller turns, what the caller heard, each variable set and the playbook events. On voice, also flag what the script flags: an agent turn with no question that the caller then answered, a question said twice word for word, a forbidden claim in any line (hold lines too), and more than 10 seconds from a person request to the handoff event |
+| `check_voice_turns.py` | Save the playbook's steps from `list_entities` (`entity_id`) as JSON and run the script on it. Without a shell, check each `send` by hand: an `always` ask, a handoff or the end of the call must follow it, never a skippable ask or another `send`. Fixed-words asks get `max_reask_attempts: 0`, and each question has one question mark |
 | `monitor.py` on real calls | `get_conversations` (`SUMMARY`) for the playbook's date range, then `get_conversation` on every call that ended in a handoff and a few that did not. Look for a failure phrase, a status outside 2xx, a backtrack, an off-topic exit, an "I don't have it" and digits of six or more read aloud |
 | `runsummary.py` | `get_test_runs` for pass or fail and the failed criteria, then `get_conversation` for what was said and the variables set |
 | `prereq_check.py` | See "Client behaviours" |

@@ -62,7 +62,8 @@ row is in `voice-best-practices.md` and `voice-engine.md`; the step shapes are i
 | Builders miss | Caller experiences | Fix |
 |---|---|---|
 | Asking a question with a `send` | "Asked me twice", "didn't wait for my answer" | Every question is an `ask`. A `send` never waits |
-| Unset re-ask cap | The same question four times | `max_reask_attempts: 1` (free text) on every ask |
+| Unset re-ask cap | The same question four times | `max_reask_attempts: 1` on contextual asks. Fixed-words asks get 0 and a shorter second ask in different words, because their re-ask repeats the same words (`BOUNDED_RETRY`) |
+| A statement with no question after it | The caller fills the silence, or hears words the log never shows | Every spoken turn ends in one question until the closing line. Fold read-backs into the next question; run `scripts/check_voice_turns.py` before staging |
 | No fallback | A caller who never answers carries an old value into the branch | `fallback_value` on every ask you branch on (NONE / no / NOT_X) |
 | Yes/no without accepted values | "No" saved as `false`, branch checks `no`, membership cancelled (seen live) | `accepted_values: yes / no / HANDOFF_REQUESTED` |
 | Instruction rules on exact answers | A bare "yes" ignores your polarity rule | An exact match skips the instruction; make the question unambiguous ("Would you like me to connect you with an agent…?") |

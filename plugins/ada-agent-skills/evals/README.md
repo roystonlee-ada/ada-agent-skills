@@ -32,6 +32,9 @@ about $12 and takes about 10 minutes.
 - Each case loads `plugin-under-test/`: the plugin's skills, copied fresh on
   every build, plus an `ada` MCP server that the mocks stand in for. A case's
   `plugins:` list replaces the plugin under test, which is why the copy exists.
+  The harness refuses an eval directory with more than 20000 entries, so
+  routing, named and negative cases get each skill's `SKILL.md` only: they
+  check which skill fires, and that depends on the description alone.
 
 ## Live tier
 
@@ -83,6 +86,12 @@ python3 evals/check_cli_commands.py /tmp/ctx.json --baseline evals/adacli-comman
   including rule A4 (zero re-asks, no fallback, and an action with no
   `is null` check, including on an ASK that stores any reply) and A9 (the
   bare word true or false). Run `python3 evals/test_check_ask_instructions.py`.
+- `test_voice_checks.py` tests the voice turn checks: voice-playbook-builder's
+  `check_voice_turns.py` (a `send` with no question after it, fixed-words
+  re-asks, two questions in one turn), `monitor.py`'s call flags (a statement
+  the caller filled, a question twice word for word, `--never-say` claims, a
+  late transfer) and design-conversation's `board.py` voice rules. Run
+  `python3 evals/test_voice_checks.py`.
 
 ## Add a case
 
@@ -90,6 +99,21 @@ Add an entry to `ROUTING`, `NEGATIVE`, `BEHAVIOUR` or `LIVE` in
 `build_cases.py`, then run `python3 evals/build_cases.py`. Test one rule per
 case, and take the rule from the skill's own words. Use made-up data only in
 mocked cases.
+
+The LLM judge reads the grader's one-line `criteria` and the final reply, and
+answers PASS or FAIL in one word, majority of three votes. Put the whole rule
+in `criteria`, keep it to one short clause, and say "the reply" rather than
+"the agent", which the judge can read as the agent it is grading. A rule with
+exceptions over a long reply gets noisy verdicts; check it with a script
+instead.
+
+A new rule case should fail on the skill text before the change. Build the
+cases against the old text, run them, then rebuild on the new:
+
+```
+git archive origin/main plugins/ada-agent-skills/skills | tar -x -C /tmp/old
+EVAL_SKILLS_DIR=/tmp/old/plugins/ada-agent-skills/skills python3 evals/build_cases.py
+```
 
 ## Not covered
 

@@ -68,6 +68,9 @@ Before you write a step:
    types a clean opener, so only these cases reach the paths a human takes.
    Write criteria for the turn after the ask, and name the surface that must
    answer (playbook step or router, not a custom instruction).
+   When a voice channel is in scope, write the voice cases in
+   `references/test-cases.md` section 10 as well. Never copy the chat cases
+   to the voice channel with the same criteria.
 3. Run every case on live only before you build. When a target passes, review
    the test and diagnosis before editing either. If more than half the targets
    already pass, stop and say so. Keep any known candidate failure open.
@@ -77,7 +80,9 @@ Before you write a step:
 
 ## 2. Design the playbook from the whole conversation
 
-If the channel is voice (phone), load voice-playbook-builder for the voice checklist, patterns and sim testing, and build from it.
+If any channel the playbook serves is voice (phone), including a playbook shared
+with chat, load voice-playbook-builder and build from it: its checklist,
+patterns and turn rules apply to every step a caller can reach.
 
 Read `references/implementation-strategy.md` first. Read the playbook authoring guide for platform detail (the runtime file
 says where it is). Then work from the design, not from the last comment:
@@ -170,7 +175,9 @@ Record this authoring review separately from runtime verdicts.
 
 1. Stage it as a draft linked to the approved design (its `work` key). A
    draft with no approved design is not allowed. It needs no diagnosis: the
-   approved design is the reason for the change.
+   approved design is the reason for the change. On voice, run
+   voice-playbook-builder's `scripts/check_voice_turns.py` on the playbook
+   JSON first and fix every FAIL.
 2. Check routing for every case's opening message against the draft. Fix
    routing before running full cases.
 3. Pin test: run the plainest target case on the draft alone. If it fails the
@@ -188,6 +195,9 @@ Record this authoring review separately from runtime verdicts.
    counts by kind ("targets fixed 4 of 6, controls worse 0 of 8").
 5. Compare the draft conversations with the approved board. Say plainly where
    a conversation differs from the design, even when the judge passed it.
+   On voice, score every run, passed or failed, with the call check in
+   voice-playbook-builder's `references/testing.md`. A judge pass that fails
+   it counts as a fail.
    For a scenario that ends with a person, check the handoff's `reason_code`
    against why the design sends it there. Leave a handoff step's reason empty
    so Ada assigns one after save. Set `reason_code` and a one-line `reasoning`

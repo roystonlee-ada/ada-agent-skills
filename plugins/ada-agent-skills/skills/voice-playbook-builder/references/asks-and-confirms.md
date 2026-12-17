@@ -7,8 +7,12 @@ re-ask cap, `when_to_ask`, deviation settings, capture mode, read-back. This fil
 - Describe what to extract and how to phrase the question, not the verbatim question. If it must be verbatim, say "Ask
   exactly: …" and forbid rephrasing. Prefer `contextual` + "Ask exactly" over `exact_words`: `exact_words` has no reasoning
   for unexpected replies, and playbooks built mostly from `exact_words` numbered menus resolve about 15 points less often.
-- **`exact_words` doesn't fill in `{{ variable }}`.** The token reaches the caller raw. To ask about a live value, put it in an
-  exact `send` first, then a short `ask`.
+- **Fold the read-back into the question.** On voice a `send` followed by an ask the engine skips is a turn with no
+  question: the caller fills the silence, or the voice layer speaks words the log never shows. Put the live value in the
+  question itself. `exact_words` filled `{{ variable:<id> }}` on voice test calls in December 2026; check yours on one sim,
+  because an unfilled token reaches the caller raw.
+- **A fixed-words question gets `max_reask_attempts: 0`.** Its re-ask repeats it word for word, which sounds broken to a
+  caller who cut in. Follow it with a shorter second ask in different words (`BOUNDED_RETRY`).
 - **Say what a reply aimed at an earlier question means here.** ("If the caller says they'd rather pause, capture `no`.")
   Otherwise the engine may read it as a correction, jump back and clear later answers (`voice-engine.md`).
 - **Say that a partial answer is still an answer.** "I don't have it" writes the fallback at once with no re-ask, and a caller
@@ -24,7 +28,8 @@ re-ask cap, `when_to_ask`, deviation settings, capture mode, read-back. This fil
 ## Confirming something irreversible
 Shape in `patterns.md` (`CONFIRM_GATE`). The words:
 - The fact the caller must hear (the fee, what else gets cancelled) is an exact `send` with the variable in it, placed right
-  before the confirm. The confirm ask is told: "The caller was just told X; name it, don't re-explain it."
+  before the confirm, which is an `always` ask so the turn ends in its question. The confirm ask is told: "The caller was
+  just told X; name it, don't re-explain it."
 - A choice that changes what you do (one month or two) is its own ask, right before the confirm, and the confirm names the
   chosen value.
 - On "why?" or "keep it", the confirm explains once and asks again. It never offers to drop part of the set or claims a mistake.
@@ -41,7 +46,7 @@ Shape in `patterns.md` (`CONFIRM_GATE`). The words:
 ## Offers (retention, pause, discount)
 - Gate on facts, not tone: eligibility from the logic module, agents online, and a skip flag for callers who shouldn't hear an offer
   (bereavement, "no offers", a disputed charge).
-- Explain the terms in an exact `send`, then a short ask that says "don't repeat the explanation".
+- Explain the terms in an exact `send`, then a short `always` ask that says "don't repeat the explanation".
 - Keep one fixed closing sentence, never rephrased ("Would you like me to connect you with an agent to explore your
   options?"). A rephrase inverted yes and no when the caller came back to it.
 - Don't offer what can't be honoured (pausing an add-on whose base is being cancelled).
@@ -55,7 +60,12 @@ Shape in `patterns.md` (`CONFIRM_GATE`). The words:
   can't help me".
 - After the fallback, "it's not working online" goes to that choice, not back into the playbook.
 
+## Status questions
+- A caller asks "am I booked?" or "is it cancelled?" before the work is done. Answer it in the flow: "Not yet. I need two
+  more details first. What's the email for the confirmation?" Otherwise the engine's hold line can echo the caller's own
+  word back ("All booked, give me a second") as if it were true.
+
 ## Handoff wording
-- One exact line before the handoff: "I'll connect you with a specialist who can help — transferring you now."
+- One exact line before the handoff, and nothing spoken after it: "I'll connect you with a specialist who can help — transferring you now."
 - Give the receiving agent a note: what was tried, what failed, verified or not.
 - Check with the bot owner what callers hear out of hours.

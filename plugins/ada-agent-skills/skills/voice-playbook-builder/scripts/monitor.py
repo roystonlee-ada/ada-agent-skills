@@ -12,15 +12,22 @@ One line per call: how it ended (handoff, or not), how many caller turns, and an
   · a backtrack (the caller corrected an earlier answer), an off-topic exit, an "I don't have it" (unable_to_provide)
   · digits of 6+ spoken (an id or reference read aloud)
   · a bot line the caller talked over (voice_metadata.is_interrupted): the caller may not have heard it
+  · a bot line with no question that the caller answered: the line left a silence the caller (or the voice layer) filled
+  · the same question asked twice word for word
+  · a --never-say phrase (a claim the design forbids, such as booked or confirmed) in any bot line, hold lines included
+  · a transfer more than 10 s after the caller asked for a person, or none at all
+A saved transcript (GET /api/conversations/<id>/transcript) can be read offline with --file, no instance needed.
 --detail prints each call as a script: what the caller said, what they heard, and every variable the call set, in order.
 Read that for anything flagged, and for the first few calls of every path you test. The monitor finds failures; only reading
 finds wording that lands badly.
 """
 import json, os, re, sys, argparse, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ada_api import Ada
 OK = {'200', '201', '202', '204'}
 SENTINEL = {'599', 'NONE'}
+TRANSFER_SECONDS = 10
+ASKS_FOR_PERSON = re.compile(r"\b(connect|transfer|put) me\b|\b(speak|talk) (to|with) (a |an |the )?(person|human|someone|somebody|agent|representative|team)\b|"
+                             r"\b(agent|representative|operator|real person|human),? please\b|\bi (want|need) (a |an )?(person|human|agent|representative)\b", re.I)
 
 def text(e):
     c = e.get('content') if isinstance(e.get('content'), str) else e.get('body')
@@ -36,9 +43,45 @@ def code(v):
     s = str(v).strip()
     return s[:-2] if s.endswith('.0') else s
 
-def read(ada, cid, fails):
-    r = {'conv': cid, 'turns': 0, 'handoff': None, 'flags': [], 'script': [], 'status': {}}
-    for e in ada.transcript(cid):
+def when(e):
+    try: return datetime.datetime.fromisoformat(str(e.get('created_at')).replace('Z', '+00:00'))
+    except ValueError: return None
+
+def same(t):
+    return re.sub(r'[^a-z0-9 ]', '', t.lower()).strip()
+
+def turn_flags(entries, never):
+    flags, spoken, asked, person_at = [], [], set(), None
+    for e in entries:
+        et = e.get('entry_type') or ''
+        if et == 'handoff_triggered':
+            if person_at and when(e):
+                gap = (when(e) - person_at).total_seconds()
+                if gap > TRANSFER_SECONDS: flags.append(f'transfer {gap:.0f} s after the caller asked for a person')
+                person_at = None
+            break
+        who, t = speaker(e), text(e)
+        if not who or not t: continue
+        spoken.append((who, t))
+        if who == 'CALLER':
+            if person_at is None and ASKS_FOR_PERSON.search(t): person_at = when(e)
+            continue
+        low = t.lower()
+        for p in never:
+            if re.search(r'\b' + re.escape(p) + r'\b', low): flags.append(f'never-say "{p}": "{t[:90]}"')
+        if '?' in t:
+            if same(t) in asked: flags.append(f'same question twice, word for word: "{t[:90]}"')
+            asked.add(same(t))
+    else:
+        if person_at: flags.append('the caller asked for a person and no transfer followed')
+    for (who, t), (nxt, _) in zip(spoken, spoken[1:]):
+        if who == 'BOT' and nxt == 'CALLER' and '?' not in t:
+            flags.append(f'no question, then the caller spoke: "{t[:90]}"')
+    return flags
+
+def read(entries, cid, fails, never=()):
+    r = {'conv': cid, 'turns': 0, 'handoff': None, 'flags': turn_flags(entries, never), 'script': [], 'status': {}}
+    for e in entries:
         et = e.get('entry_type') or ''
         who = speaker(e); t = text(e)
         cut = bool((e.get('voice_metadata') or {}).get('is_interrupted'))
@@ -73,21 +116,31 @@ def read(ada, cid, fails):
     return r
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--instance', required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument('--instance')
+    ap.add_argument('--file', action='append', default=[], help='a saved transcript JSON; repeat for more. No instance needed')
+    ap.add_argument('--never-say', default='', help='comma-separated claims the design forbids, such as booked,confirmed')
     ap.add_argument('--conversations', default='', help='comma-separated conversation ids (test calls, test runs)')
     ap.add_argument('--playbook', help='with no --conversations: every real call that ran this playbook in the date range')
     today = datetime.datetime.utcnow().strftime('%Y-%m-%d')
     ap.add_argument('--start', default=today); ap.add_argument('--end', default=today)
     ap.add_argument('--fail-phrases', default="wasn't able to,something seems to have gone wrong,ran into an issue,something went wrong")
     ap.add_argument('--detail', action='store_true', help='print every call as a script')
-    a = ap.parse_args(); ada = Ada(a.instance)
+    a = ap.parse_args()
     fails = [x.strip().lower() for x in a.fail_phrases.split(',') if x.strip()]
-    ids = [x for x in a.conversations.split(',') if x]
-    if not ids:
-        if not a.playbook: sys.exit('pass --conversations, or --playbook with a date range')
-        ids = [c.get('id') or c.get('_id') for c in ada.search([{"type": "PLAYBOOKID", "operator": "IS", "value": [a.playbook]}], a.start, a.end)]
-        print(f'{len(ids)} real calls ran the playbook {a.start}..{a.end} (UTC)')
-    rows = [read(ada, cid, fails) for cid in ids]
+    never = [x.strip().lower() for x in a.never_say.split(',') if x.strip()]
+    if a.file:
+        docs = [(f, json.load(open(f))) for f in a.file]
+        rows = [read(d.get('transcript', []) if isinstance(d, dict) else d, d.get('id', f) if isinstance(d, dict) else f, fails, never) for f, d in docs]
+    else:
+        if not a.instance: sys.exit('pass --instance, or --file for a saved transcript')
+        from ada_api import Ada
+        ada = Ada(a.instance)
+        ids = [x for x in a.conversations.split(',') if x]
+        if not ids:
+            if not a.playbook: sys.exit('pass --conversations, or --playbook with a date range')
+            ids = [c.get('id') or c.get('_id') for c in ada.search([{"type": "PLAYBOOKID", "operator": "IS", "value": [a.playbook]}], a.start, a.end)]
+            print(f'{len(ids)} real calls ran the playbook {a.start}..{a.end} (UTC)')
+        rows = [read(ada.transcript(cid), cid, fails, never) for cid in ids]
     print(f'{sum(1 for r in rows if r["flags"])} of {len(rows)} calls have something worth a look\n')
     for r in rows:
         print(f'{"!!" if r["flags"] else "  "} {r["conv"]}  turns={r["turns"]}  handoff={r["handoff"] or "no"}')

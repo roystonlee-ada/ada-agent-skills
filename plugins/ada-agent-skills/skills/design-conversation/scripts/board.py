@@ -40,6 +40,8 @@ WHATSAPP_MENU_LABEL = 24
 # Every other channel, and any ask past a channel's limits, gets the values as a plain list to type back.
 SOCIAL = ("messenger", "whatsapp", "instagram", "line", "telegram", "viber", "x (twitter)", "twitter", "apple messages", "sms")
 EMAIL = ("email",)
+VOICE = ("voice", "phone")
+VOICE_TURN_WORDS = 30
 e = html.escape
 
 
@@ -82,8 +84,13 @@ def problems(design: dict) -> list[str]:
     channels = [str(c).lower() for c in (design.get("channels") or ["Web chat"])]
     writes_first = any(is_social(c) or c.startswith(EMAIL) for c in channels)
     can_hide = all(c.startswith(BUTTONS) for c in channels)
+    voice = any(c.startswith(VOICE) for c in channels)
+    voice_only = all(c.startswith(VOICE) for c in channels)
     for s in scenarios:
         alternates = s.get("paths") or []
+        if voice:
+            for path in [s, *alternates]:
+                out.extend(voice_problems(path, voice_only))
         ids = set()
         for path in alternates:
             path_id = path.get("id")
@@ -127,6 +134,27 @@ def problems(design: dict) -> list[str]:
                         out.append(f"scenario {sid}: hide_keyboard needs options to tap")
                     elif not can_hide:
                         out.append(f"scenario {sid}: hide_keyboard works on Web Chat and the Messaging SDK only; other channels keep the message box")
+    return out
+
+
+def voice_problems(path: dict, voice_only: bool) -> list[str]:
+    """A spoken turn must end in one short question until the last line, and never repeat itself."""
+    out, asked = [], set()
+    sid = path.get("id")
+    bot = [t for t in path.get("turns") or [] if t.get("who") == "bot" and t.get("text")]
+    for i, t in enumerate(bot):
+        text = t["text"]
+        if i < len(bot) - 1 and "?" not in text:
+            out.append(f"scenario {sid}: on voice a turn with no question leaves a silence the caller fills; "
+                       f"open the next question with it, unless it is a short hold line before a slow action: {text[:60]!r}")
+        if len(text.split()) > VOICE_TURN_WORDS:
+            out.append(f"scenario {sid}: a spoken turn over {VOICE_TURN_WORDS} words invites a cut-in: {text[:60]!r}")
+        key = re.sub(r"[^a-z0-9 ]", "", text.lower()).strip()
+        if "?" in text and key in asked:
+            out.append(f"scenario {sid}: a question repeated word for word; ask it again in fewer words: {text[:60]!r}")
+        asked.add(key)
+        if voice_only and t.get("options"):
+            out.append(f"scenario {sid}: voice shows no buttons; say up to three choices in the question")
     return out
 
 
