@@ -13,8 +13,10 @@ TAG=behaviour ./evals/run.sh   # rule cases only
 ```
 
 Results go to `evals/results/<timestamp>/` (git-ignored): `summary.md`, and
-`with.html` / `without.html` with every reply and verdict. A full run costs
-about $12 and takes about 10 minutes.
+`with.html` / `without.html` with every reply and verdict. The 18/12/2026
+full run (61 cases, 3 repeats) cost $46 ($39.98 skills on, $6.37 skills off)
+and took about 22 minutes. The skills-on arm is capped at `MAX_COST` (default
+$40), so the next cases added will cut that arm short unless the cap rises.
 
 ## How it works
 
@@ -22,7 +24,7 @@ about $12 and takes about 10 minutes.
 |---|---|
 | `build_cases.py` | The spec. Builds every case folder. Edit cases here, not in the folders |
 | `run.sh` | Builds, runs skills on, runs skills off (Skill tool removed), compares |
-| `compare.py` | One row per case: skill fired, score on, score off, failed checks |
+| `compare.py` | One row per case: skill fired, score on and off with their spread across repeats, whether the skills add more than that spread, failed checks |
 
 - **Routing** cases (`route-*`) pass when the named skill loads.
   `route-none-*` pass when no Ada skill loads.
@@ -35,6 +37,34 @@ about $12 and takes about 10 minutes.
   The harness refuses an eval directory with more than 20000 entries, so
   routing, named and negative cases get each skill's `SKILL.md` only: they
   check which skill fires, and that depends on the description alone.
+
+## Read the comparison
+
+A judged run varies from repeat to repeat, so `compare.py` shows each score
+with its range across repeats, such as `89% (67%-100%)`. The Skills add
+column reads:
+
+| Verdict | Meaning |
+|---|---|
+| yes | The lowest skills-on repeat beats the highest skills-off repeat |
+| within noise | The ranges overlap, so the gap could be chance |
+| passes without skills | Both arms pass every repeat. The case cannot show what the skill adds. Make it harder or drop it |
+| 1 run, noise unknown | `RUNS=1` cannot measure spread. Use 3 repeats before claiming a gap |
+
+To check a skill edit, compare the new skills-on run with the one before it:
+
+```
+python3 evals/compare.py <new>/with.json <new>/without.json --baseline <old>/with.json
+```
+
+Ship an edit only when the cases it targets read `better` and no case reads
+`worse`. A change that reads `within noise` has not shown it helps.
+
+When the skills-on score is 95% or higher, the summary warns that the suite
+has little headroom. On 18/12/2026 it scored 99%, so a worse skill edit could
+still score the same. Add harder cases before using the suite to choose
+between two versions of a skill. `test_compare.py` tests these verdicts: run
+`python3 evals/test_compare.py`.
 
 ## Live tier
 
